@@ -1,101 +1,89 @@
 # Divvy
 
-**An idea cloud that grows itself.** Each bubble is an idea; click it for a full PRD.
-An autonomous scanner reads an arbitrary subset of several trusted public feeds on a timer
-— Hacker News, Lobsters, trending GitHub repos, popular Steam games, Product Hunt, and
-recent arXiv (HCI/graphics) — cross-pollinates them into fresh weekend-project and
-video-game ideas, writes a PRD for each, and pushes them into the cloud so it grows
-between visits. A handful of friends can then browse it together in real time and vote
-ideas up or down.
+Divvy is a shared cloud of project ideas for a small group of friends. A scanner reads public feeds and news on a timer, has Claude turn what it finds into weekend-project, video-game and party-game ideas with a PRD for each, and adds them to the cloud. Friends browse it together in real time and vote ideas up or down.
 
-Live (Cloudflare Pages): **https://divvy-9ol.pages.dev/**
+Live site: https://divvy-9ol.pages.dev/
 
-## Stack
-- **React + TypeScript + Vite** front-end (`src/`). The bubble cloud is a d3 force
-  layout rendered to a single **`<canvas>`** in a typed imperative module (`src/cloud.ts`)
-  driven by a React component — canvas (not SVG-DOM) so it stays smooth as the idea count
-  grows; interactions use canvas-level hit-testing, and the ambient wobble idle-stops (0
-  fps) when nothing's happening. The rest of the UI (controls, tag dropdown, PRD panel,
-  tooltip, scoreboard) is React.
-- **Cloudflare Pages** hosting + **Pages Functions** (`functions/api/*`) for the API.
-- **D1** (serverless SQLite) stores votes; a **Durable Object** Worker (`realtime/`)
-  powers live presence over WebSockets.
+## Run it locally
 
-## The cloud
-- **Galaxies.** Ideas cluster by *domain* (games, data viz, dev & ops, ai & ml, …). Each
-  galaxy is a big central **sun** labeled with its domain; the ideas orbit it in a ring
-  with a clear gap (Saturn-style), and a faint spoke links each idea to its sun.
-- **color = heat.** Hue is AI score **+ votes** (votes weighted heavily), spread by
-  percentile rank so the full cool→warm spectrum is used (raw AI scores cluster high).
-  Upvotes warm and **grow** a bubble; downvotes cool and shrink it.
-- **Navigation.** Pan/zoom (scroll/drag, **WASD / arrow keys**, or the on-screen zoom /
-  pan / fit controls bottom-right, with a **?** keyboard-and-mouse legend), search,
-  multi-select tag filter (consolidated vocabulary, `src/tags.ts`), and a **🏆 scoreboard**
-  of top ideas. The hottest bubbles bloom; the labeled glassy look holds at every zoom.
-- **Deep links.** `?idea=<slug>` opens that idea's panel; a *copy link* button shares it.
-
-## Votes (D1)
-`functions/api/votes.ts` (GET counts + your votes) and `functions/api/vote.ts` (POST
-`{slug, dir}`) back the up/down votes. Signed rows in `vote_rows(slug, voter, val)`;
-`count = SUM(val)` (can go negative). Identity is an anonymous `divvy_uid` httpOnly
-cookie, so it's idempotent per browser and the client can't inflate counts. The table
-auto-creates on first request (`db/schema.sql` is reference only).
-
-One-time setup (authenticated `wrangler`):
-```bash
-npx wrangler d1 create divvy            # paste database_id into wrangler.toml
-# table self-bootstraps; no seed needed
-```
-The D1 binding (`DB`) is configured in `wrangler.toml`.
-
-## Realtime presence (`realtime/`)
-A separate **`divvy-realtime`** Worker hosts a `PresenceRoom` **Durable Object** (WebSocket
-Hibernation API) that relays **live cursors**, join/leave, and instant **vote broadcasts**.
-`functions/api/room.ts` routes the WS upgrade (`/api/room`) to the DO, which is bound to
-the Pages project as `ROOM`. The client (`src/presence.ts`) reconnects with backoff and
-degrades silently if the Worker isn't deployed.
-
-One-time setup (you can't define a DO inside a Pages project — it lives in its own Worker):
-```bash
-cd realtime && npm install && npx wrangler deploy   # deploys divvy-realtime + PresenceRoom
-```
-The DO binding (`ROOM` → `divvy-realtime` / `PresenceRoom`) is in the root `wrangler.toml`.
-
-## Develop
 ```bash
 npm install
 npm run dev        # local dev server (HMR)
 npm run build      # type-check + build to dist/
 npm run preview    # serve the production build
 ```
-Votes/presence need the deployed Functions + Worker; on a bare local build they degrade
-to no-op (counts show 0, no peer cursors).
 
-## Scanner (the "grows itself" engine)
-`scanner/scan.mjs` draws a **random subset** (default 4) of a pool of 6 trusted feeds — HN,
-Lobsters, GitHub, Steam, Product Hunt, arXiv (cs.HC/cs.GR) — so no single feed anchors every
-run, then calls `claude -p --model claude-opus-5-5` (pinned in `scanner/lib.mjs`; override with `DIVVY_MODEL`) to riff N ideas + PRDs, dedupes against existing ideas (exact
-title **and** embedding similarity — see *Novelty gate* below), and writes `public/data/ideas.json` + `public/data/prds/<slug>.md`. Scoring uses a **calibrated
-rubric** (be stingy, spread the scores) and tags come from a **controlled vocabulary**
-aligned to the galaxy domains. (`DIVVY_SOURCES` sets how many feeds per run.)
+Votes and presence need the deployed Functions and Worker. On a bare local build they turn into no-ops: counts show 0 and you see no other cursors.
 
-`scanner/party.mjs` is the **party-game half** of the same worker: it spawns
-`DIVVY_PARTY_AGENTS` (default 3) `claude` agents **in parallel**, each handed a different
-theme (imposter, synchrony, sensor+room, LLM-entropy, "coordination as the failure mode",
-etc.) and asked for `DIVVY_PARTY_N` (default 2) concurrent-room party games — a host TV +
-phones as private controllers, under two hard rules (per-phone privacy must be load-bearing;
-v1 humiliatingly small). Winners merge into `ideas.json` with `source: "party"`. Shared
-helpers for both generators live in `scanner/lib.mjs`. `DIVVY_DRY=1` calls the agents but
-writes nothing (verification).
+## Stack
 
-### Novelty gate (semantic dedup)
-Both generators run a **two-pass** novelty check. Pass 1 is the old exact-title dedup
-(`normTitle` in `lib.mjs`) — free, catches literal repeats. Pass 2 is semantic: every
-candidate is embedded (`title + hook + first 200 words of PRD`) with **all-MiniLM-L6-v2**
-running on-device via `@xenova/transformers`, and rejected if its cosine against any existing
-idea is **>= 0.82** (`DIVVY_NOVELTY_MAX`).
+- React + TypeScript + Vite front end in `src/`.
+- The cloud is a d3 force layout drawn on a single `<canvas>` by `src/cloud.ts`. Canvas keeps it smooth as the idea count grows. Clicks use canvas hit-testing, and the idle wobble stops (0 fps) when nothing is moving. Everything else (controls, tag dropdown, PRD panel, tooltip, scoreboard) is React.
+- Cloudflare Pages for hosting, with Pages Functions (`functions/api/*`) for the API.
+- D1 (serverless SQLite) for votes and view counts.
+- A Durable Object Worker (`realtime/`) for live presence over WebSockets.
 
-The threshold is measured, not borrowed. Over all 3,360,528 pairs of the 2,593-idea corpus:
+## Using the cloud
+
+- **Galaxies.** Ideas cluster by domain (games, data viz, dev & ops, AI & ML, and so on). Each domain has a labeled sun in the middle. Its ideas orbit in a ring with a gap around the sun, and a faint spoke links each idea to it.
+- **Color is heat.** Hue comes from the AI score plus votes, with each vote worth 5 points (`src/score.ts`). Hues are spread by percentile rank so the whole range gets used, since raw AI scores cluster high. Lowest-ranked ideas are red and the highest are blue-white, like star temperatures. Upvotes also grow a bubble; downvotes shrink it.
+- **Navigation.** Scroll or drag to pan and zoom, or use WASD, the arrow keys, or the on-screen controls at bottom right. The `?` button shows a keyboard and mouse legend. There is also search, a multi-select tag filter (vocabulary in `src/tags.ts`), and a scoreboard of top ideas with view counts.
+- **Today.** Once a day the app opens a small mixed set of picks (fresh, hot, wildcard) so you don't start from a wall of dots. The set is fixed per calendar day and prefers ideas you haven't opened. Reopen it from the Today button.
+- **Deep links.** `?idea=<slug>` opens that idea's panel. The copy link button in the panel gives you that URL.
+
+## Votes and views (D1)
+
+- `functions/api/votes.ts`: GET returns all counts, view counts and your own votes.
+- `functions/api/vote.ts`: POST `{slug, dir}` casts a vote. Voting the same direction again clears it.
+- `functions/api/view.ts`: POST `{slug}` adds one to an idea's view count.
+
+Votes are signed rows in `vote_rows(slug, voter, val)`, and `count = SUM(val)`, so a count can go negative. The voter is an anonymous `divvy_uid` httpOnly cookie. That makes votes idempotent per browser and keeps the client from inflating counts. The `vote_rows` and `views` tables create themselves on first request; `db/schema.sql` is for reference only.
+
+One-time setup, with an authenticated `wrangler`:
+
+```bash
+npx wrangler d1 create divvy            # paste database_id into wrangler.toml
+# tables self-bootstrap; no seed needed
+```
+
+The D1 binding (`DB`) is in `wrangler.toml`.
+
+## Realtime presence (`realtime/`)
+
+A separate `divvy-realtime` Worker hosts a `PresenceRoom` Durable Object, using the WebSocket Hibernation API. It relays live cursors, join and leave events, and vote broadcasts. `functions/api/room.ts` routes the WebSocket upgrade at `/api/room` to the Durable Object, which is bound to the Pages project as `ROOM`. The client (`src/presence.ts`) reconnects with backoff and does nothing if the Worker isn't deployed.
+
+You can't define a Durable Object inside a Pages project, so it lives in its own Worker. One-time setup:
+
+```bash
+cd realtime && npm install && npx wrangler deploy   # deploys divvy-realtime + PresenceRoom
+```
+
+The binding (`ROOM` → `divvy-realtime` / `PresenceRoom`) is in the root `wrangler.toml`.
+
+## Scanner
+
+`scanner/run.sh` runs three generators in a row, then commits and pushes once if `public/data/` changed. Any generator can fail without blocking the others' commit. All three write to `public/data/ideas.json` and `public/data/prds/<slug>.md`, and share helpers in `scanner/lib.mjs`.
+
+1. **Feed scan** (`scanner/scan.mjs`). Picks a random subset (default 4, `DIVVY_SOURCES`) of six feeds: Hacker News, Lobsters, trending GitHub repos, popular Steam games, Product Hunt, and recent arXiv (cs.HC, cs.GR). The random pick keeps one feed from shaping every run. It then asks Claude for `DIVVY_N` ideas (default 3) with PRDs.
+2. **Problem hunter** (`scanner/problems.mjs`). Reads news (Google News top stories and problem-keyword searches, Techmeme, BBC, NPR), picks out concrete real-world problems from the headlines, and pitches a buildable fix for each. Default 4 per run (`DIVVY_PROBLEMS_N`). Ideas get `source: "news"`.
+3. **Party games** (`scanner/party.mjs`). Starts `DIVVY_PARTY_AGENTS` Claude agents in parallel (default 3; `run.sh` uses 1). Each gets a different theme, such as hidden-role imposter games or no-talking synchrony games, and returns `DIVVY_PARTY_N` ideas (default 2). These are games for one room: a shared host TV plus each player's phone as a private controller. Two hard rules: per-phone privacy must matter to the game, and v1 must be tiny. Ideas get `source: "party"`.
+
+Details:
+
+- Generators call `claude -p --model claude-opus-5-5`. The model is pinned in `scanner/lib.mjs`; override it with `DIVVY_MODEL`.
+- Scores follow a strict rubric that asks the model to spread them out. Tags come from a fixed vocabulary matched to the galaxy domains.
+- `DIVVY_DRY=1` calls the agents but writes nothing.
+- Auth comes from `CLAUDE_CODE_OAUTH_TOKEN`, read from `~/.happy/claude-token.txt` with all whitespace stripped.
+- `scanner/overnight-burst.sh` runs the feed scan in small batches until the cloud reaches a target count.
+
+### Novelty gate
+
+Each candidate idea goes through two duplicate checks:
+
+1. Exact title match (`normTitle` in `lib.mjs`). Free, and catches literal repeats.
+2. Semantic match. The candidate (`title + hook + first 200 words of PRD`) is embedded with all-MiniLM-L6-v2, running locally through `@xenova/transformers`. It is rejected if its cosine similarity to any existing idea is 0.82 or higher (`DIVVY_NOVELTY_MAX`).
+
+The 0.82 threshold was measured on the earlier 2,593-idea corpus (3,360,528 pairs). That corpus was wiped in October 2026 to re-seed on Opus 5.5 and is kept at the git tag `pre-opus55-reset`.
 
 | cosine | pairs | ideas with such a neighbour |
 |---|---|---|
@@ -106,50 +94,29 @@ The threshold is measured, not borrowed. Over all 3,360,528 pairs of the 2,593-i
 | >= 0.80 | 788 | 545 (21.02%) |
 | >= 0.75 | 3,618 | 1,188 (45.82%) |
 
-Per-idea nearest-neighbour cosine: p50 0.742, p90 0.828, p99 0.870, max 0.897 — so nothing in
-the corpus is a verbatim clone, but the tail is dense. **Duplication is almost entirely a
-party-game problem**: 740 of the 788 pairs at >= 0.80 are party-vs-party, 48 are
-non-party-vs-non-party, and *zero* cross the boundary. Party ideas have a p50 NN of 0.776
-(475 of 1,482 have a >= 0.80 twin) against 0.640 for everything else (70 of 1,111).
-0.82 is the knee: hand-inspecting random pairs, ~half of `[0.795, 0.815)` are genuinely
-distinct ideas, while ~85% of `[0.820, 0.835)` are the same idea renamed (*Footsie*/*Footsies*,
-*Duty Free*/*Wave Through*, *Mixup*/*Hitstop*, *Face Out*/*Outward*). Re-run the measurement
-any time with `node scanner/embed-corpus.mjs --all --report`.
+Nearest-neighbour cosine per idea was p50 0.742, p90 0.828, p99 0.870, max 0.897. No idea was a verbatim clone, but the tail was dense.
 
-The same embeddings power a **retrieved avoid-list**: instead of showing the model 300 random
-existing titles, `scan.mjs` embeds the run's feed digest and `party.mjs` embeds each agent's
-theme, then injects the `DIVVY_AVOID_K` (default 40) nearest existing ideas *with their hooks*
-— same token budget, aimed at the region the model is about to generate into.
+Duplicates were almost all party games. Of the 788 pairs at 0.80 or above, 740 were party vs party, 48 were non-party vs non-party, and none crossed between the two. Party ideas had a median nearest neighbour of 0.776 (475 of 1,482 had a twin at 0.80 or above). Everything else had 0.640 (70 of 1,111).
 
-`scanner/embed-corpus.mjs` builds the index into `public/data/embeddings.{bin,json}` (raw
-Float32 + a slug list, ~4MB). Both are **gitignored** — a rebuildable local cache, not source;
-committing them would churn ~4MB per 3-hourly commit. `run.sh` refreshes it incrementally
-(~1s) before each run; `--all` rebuilds from scratch (~2min for 2.6k ideas). Model weights
-(~90MB) live in `~/.cache/huggingface`, never in the repo.
+0.82 is the knee. In hand-checked random pairs, about half of the `[0.795, 0.815)` band were different ideas. About 85% of `[0.820, 0.835)` were the same idea renamed: *Footsie*/*Footsies*, *Duty Free*/*Wave Through*, *Mixup*/*Hitstop*, *Face Out*/*Outward*. Re-run the measurement with `node scanner/embed-corpus.mjs --all --report`.
 
-**Everything here fails soft.** Missing index, corrupt index, missing package, model that
-won't load — each logs one line, disables the gate, and falls back to exact-title dedup plus
-the old sampled avoid-list. The generators still run and still commit. Force that path with
-`DIVVY_NO_EMBED=1` to test it.
+The same embeddings pick what the model is told to avoid. The old prompt showed 300 random existing titles. Now `scan.mjs` and `problems.mjs` embed the run's feed digest, and `party.mjs` embeds each agent's theme. The `DIVVY_AVOID_K` nearest existing ideas (default 40) go into the prompt with their hooks. Same token budget, but aimed at the area the model is about to write in.
 
-- Needs `CLAUDE_CODE_OAUTH_TOKEN` (whitespace-stripped from `~/.happy/claude-token.txt`).
-- `scanner/run.sh` runs **both** generators (feed scan, then the parallel party fan-out),
-  then commits+pushes once; wired to the `com.divvy-scanner` LaunchAgent (every 3h,
-  `DIVVY_N=3`). Either generator can fail without blocking the other's commit.
-  `scanner/overnight-burst.sh` grows to a target.
+`scanner/embed-corpus.mjs` builds the index into `public/data/embeddings.{bin,json}` (raw Float32 vectors plus a slug list, about 4MB at 2.6k ideas). Both files are gitignored. They are a local cache you can rebuild, and committing them would add about 4MB to every scanner commit. `run.sh` updates the index incrementally (about 1s) before each run. `--all` rebuilds it from scratch (about 2 minutes for 2.6k ideas). Model weights (about 90MB) live in `~/.cache/huggingface`, not in the repo.
 
-  **The timer is currently STOPPED** (2026-08-16) — `launchctl bootout` +
-  `launchctl disable gui/501/com.divvy-scanner`, so it stays off across logins.
-  The plist is still at `~/Library/LaunchAgents/com.divvy-scanner.plist`; the
-  scanner itself is unchanged and still runs by hand
-  (`scanner/run.sh`, or `overnight-burst.sh`). To turn the timer back on:
+If anything in this path fails (missing or corrupt index, missing package, model that won't load), it logs one line, turns the gate off, and falls back to exact-title dedup plus the old random avoid-list. The generators still run and still commit. Set `DIVVY_NO_EMBED=1` to test that path.
 
-  ```sh
-  launchctl enable gui/501/com.divvy-scanner
-  launchctl bootstrap gui/501 ~/Library/LaunchAgents/com.divvy-scanner.plist
-  ```
+### Timer
 
-## Deploy — Cloudflare Pages
-Connected to this repo: build command **`npm run build`**, output directory **`dist`**.
-Every push to `main` (including the scanner's idea commits) auto-builds and deploys.
-`wrangler.toml` (D1 + DO bindings) and `public/_headers` (no-cache) are set up.
+`run.sh` is wired to the `com.divvy-scanner` LaunchAgent: every 3 hours, with `DIVVY_N=3`. The plist is at `~/Library/LaunchAgents/com.divvy-scanner.plist`.
+
+**The timer has been stopped since 2026-08-16** (`launchctl bootout`, then `launchctl disable gui/501/com.divvy-scanner`, so it stays off across logins). The scanner still works when run by hand with `scanner/run.sh` or `scanner/overnight-burst.sh`. To turn the timer back on:
+
+```sh
+launchctl enable gui/501/com.divvy-scanner
+launchctl bootstrap gui/501 ~/Library/LaunchAgents/com.divvy-scanner.plist
+```
+
+## Deploy (Cloudflare Pages)
+
+The Pages project is connected to this repo with build command `npm run build` and output directory `dist`. Every push to `main`, including the scanner's commits, builds and deploys. `wrangler.toml` holds the D1 and Durable Object bindings. `public/_headers` sets `Cache-Control: no-cache` so a new deploy shows up on a normal refresh.
