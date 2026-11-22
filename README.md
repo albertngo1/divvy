@@ -73,7 +73,7 @@ Details:
 - Generators call `claude -p --model claude-opus-5-5`. The model is pinned in `scanner/lib.mjs`; override it with `DIVVY_MODEL`.
 - Scores follow a strict rubric that asks the model to spread them out. Tags come from a fixed vocabulary matched to the galaxy domains.
 - `DIVVY_DRY=1` calls the agents but writes nothing.
-- Auth comes from `CLAUDE_CODE_OAUTH_TOKEN`, read from `~/.happy/claude-token.txt` with all whitespace stripped.
+- Auth comes from `CLAUDE_CODE_OAUTH_TOKEN`, read from `~/.config/claude/claude-token.txt` with all whitespace stripped.
 - `scanner/overnight-burst.sh` runs the feed scan in small batches until the cloud reaches a target count.
 
 ### Novelty gate

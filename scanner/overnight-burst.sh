@@ -16,7 +16,7 @@ GAP=720          # ~12 min between runs
 MAX_FAILS=8      # bail if this many consecutive runs fail (e.g. token expired)
 
 count() { node -e "console.log(require('$REPO/public/data/ideas.json').ideas.length)" 2>/dev/null || echo 0; }
-tok()   { tr -d '[:space:]' < "$HOME/.happy/claude-token.txt"; }
+tok()   { tr -d '[:space:]' < "$HOME/.config/claude/claude-token.txt"; }
 
 echo "=== overnight burst START $(date) | current=$(count) target=$TARGET ===" >> "$LOG"
 

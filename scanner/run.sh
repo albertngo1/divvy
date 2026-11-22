@@ -7,7 +7,7 @@ set -euo pipefail
 export HOME="${HOME:-$(cd ~ && pwd)}"
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 # NOTE: the token file is line-wrapped; strip ALL whitespace or the Bearer header is invalid.
-export CLAUDE_CODE_OAUTH_TOKEN="$(tr -d '[:space:]' < "$HOME/.happy/claude-token.txt")"
+export CLAUDE_CODE_OAUTH_TOKEN="$(tr -d '[:space:]' < "$HOME/.config/claude/claude-token.txt")"
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO"
