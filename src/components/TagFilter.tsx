@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { Idea } from "../types";
-import { consolidatedTags } from "../tags";
+import { consolidatedTags } from "../tags.ts";
+import Icon from "./Icon";
 
 interface Props {
   ideas: Idea[];
@@ -14,31 +15,26 @@ export default function TagFilter({ ideas, activeTags, onToggle, onClear }: Prop
 
   const tags = useMemo(() => consolidatedTags(ideas.map((d) => d.tags || [])), [ideas]);
 
-  // whole panel toggles open/closed, except clicks on a chip or the clear button
-  const onPanelClick = (e: React.MouseEvent) => {
-    const el = e.target as HTMLElement;
-    if (el.closest(".tp") || el.closest("#tf-clear")) return;
-    setOpen((o) => !o);
-  };
-
   return (
-    <aside id="tagfilter" className={"tagfilter" + (open ? "" : " collapsed")} aria-label="filter by tag" onClick={onPanelClick}>
+    <aside id="tagfilter" className={"tagfilter" + (open ? "" : " collapsed")} aria-label="Filter by tag">
       <div className="tf-head" id="tf-head">
-        <span>Filter by tag</span>
-        <span className="tf-right">
-          {activeTags.size > 0 && (
-            <button id="tf-clear" className="tf-clear" onClick={(e) => { e.stopPropagation(); onClear(); }}>clear</button>
-          )}
-          <span className="tf-chevron" aria-hidden="true">▾</span>
-        </span>
+        <button className="tf-toggle" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="tagfilter-list">
+          <span>Filter by tag</span>
+          {activeTags.size > 0 && <span className="tf-count">{activeTags.size} on</span>}
+          <Icon name="chevron" size={14} className="chev" />
+        </button>
+        {activeTags.size > 0 && (
+          <button id="tf-clear" className="tf-clear" onClick={onClear}>Clear</button>
+        )}
       </div>
-      <div id="tagfilter-list" className="tf-list">
+      <div id="tagfilter-list" className="tf-list" role="group" aria-label="Tags">
         {tags.map(({ t, n }) => (
           <button
             key={t}
             className={"tp" + (activeTags.has(t) ? " on" : "")}
             data-tag={t}
-            onClick={(e) => { e.stopPropagation(); onToggle(t); }}
+            aria-pressed={activeTags.has(t)}
+            onClick={() => onToggle(t)}
           >
             {t}<span className="n">{n}</span>
           </button>

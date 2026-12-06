@@ -74,7 +74,12 @@ const Cloud = forwardRef<CloudApi, Props>(function Cloud(
     return () => clearTimeout(id);
   }, [paused]);
 
-  return <canvas id="cloud" ref={canvasRef} aria-label="idea cloud" />;
+  return (
+    <canvas
+      id="cloud" ref={canvasRef} role="img" data-count={ideas.length}
+      aria-label={`Star chart of ${ideas.length} ideas grouped by subject. To open one from the keyboard, use search or the Top ideas list.`}
+    />
+  );
 });
 
 export default Cloud;

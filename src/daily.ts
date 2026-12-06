@@ -1,5 +1,5 @@
 import type { Idea } from "./types";
-import { heuristicScore } from "./score";
+import { heuristicScore } from "./score.ts";
 
 // "Today" — a small, finite, deliberately-mixed handful surfaced on load so the ~1400-idea
 // cloud has a humane entry point instead of a wall of dots. The whole point is to ease

@@ -11,14 +11,18 @@ npm install
 npm run dev        # local dev server (HMR)
 npm run build      # type-check + build to dist/
 npm run preview    # serve the production build
+npm test           # unit tests (node --test) + a Playwright smoke test against the built site
 ```
+
+`npm test` needs no network: the smoke test serves `dist/` locally and blocks every other request. It drives Playwright's cached Chromium; if that's missing, run `npx playwright-core install chromium-headless-shell` once.
 
 Votes and presence need the deployed Functions and Worker. On a bare local build they turn into no-ops: counts show 0 and you see no other cursors.
 
 ## Stack
 
 - React + TypeScript + Vite front end in `src/`.
-- The cloud is a d3 force layout drawn on a single `<canvas>` by `src/cloud.ts`. Canvas keeps it smooth as the idea count grows. Clicks use canvas hit-testing, and the idle wobble stops (0 fps) when nothing is moving. Everything else (controls, tag dropdown, PRD panel, tooltip, scoreboard) is React.
+- The cloud is a d3 force layout drawn on a single `<canvas>` by `src/cloud.ts`, styled as a star chart: each galaxy's sun is a four-point star with its name set in italic beneath it. Canvas keeps it smooth as the idea count grows. Clicks use canvas hit-testing, and the render loop stops (0 fps) when nothing is moving. Everything else (controls, search results, tag dropdown, PRD panel, tooltip, scoreboard) is React.
+- Type: Newsreader (names, titles, the plans) and Atkinson Hyperlegible Next (controls, numbers, bubble titles), from Google Fonts.
 - Cloudflare Pages for hosting, with Pages Functions (`functions/api/*`) for the API.
 - D1 (serverless SQLite) for votes and view counts.
 - A Durable Object Worker (`realtime/`) for live presence over WebSockets.
@@ -26,8 +30,9 @@ Votes and presence need the deployed Functions and Worker. On a bare local build
 ## Using the cloud
 
 - **Galaxies.** Ideas cluster by domain (games, data viz, dev & ops, AI & ML, and so on). Each domain has a labeled sun in the middle. Its ideas orbit in a ring with a gap around the sun, and a faint spoke links each idea to it.
-- **Color is heat.** Hue comes from the AI score plus votes, with each vote worth 5 points (`src/score.ts`). Hues are spread by percentile rank so the whole range gets used, since raw AI scores cluster high. Lowest-ranked ideas are red and the highest are blue-white, like star temperatures. Upvotes also grow a bubble; downvotes shrink it.
-- **Navigation.** Scroll or drag to pan and zoom, or use WASD, the arrow keys, or the on-screen controls at bottom right. The `?` button shows a keyboard and mouse legend. There is also search, a multi-select tag filter (vocabulary in `src/tags.ts`), and a scoreboard of top ideas with view counts.
+- **Color is heat.** Heat is the AI score plus votes, with each vote worth 5 points (`src/score.ts`). Ideas are ranked by heat so the whole color range gets used, since raw AI scores cluster high. The ramp follows star temperatures (`src/heat.ts`): the coolest ideas are ember-red, the middle of the pack is white, the hottest are blue. Color means heat and nothing else in the UI. Upvotes also grow a bubble; downvotes shrink it.
+- **Navigation.** Scroll or drag to pan and zoom, or use WASD, the arrow keys, or the on-screen controls at bottom right. The `?` button shows a keyboard and mouse legend. There is also a multi-select tag filter (vocabulary in `src/tags.ts`) and a scoreboard of top ideas with view counts.
+- **Search.** Typing dims non-matches in the cloud and lists the best few under the field (`src/search.ts`); arrow keys and Enter open one, so every idea is reachable from the keyboard. `/` jumps to search from anywhere. Esc closes the topmost layer (Today, About, the legend, search results, the idea panel), then clears filters (`src/escape.ts`).
 - **Today.** Once a day the app opens a small mixed set of picks (fresh, hot, wildcard) so you don't start from a wall of dots. The set is fixed per calendar day and prefers ideas you haven't opened. Reopen it from the Today button.
 - **Deep links.** `?idea=<slug>` opens that idea's panel. The copy link button in the panel gives you that URL.
 

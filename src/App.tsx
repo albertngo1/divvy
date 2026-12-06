@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { Idea, IdeasFile } from "./types";
-import { canonTags } from "./tags";
 import { connectPresence, type PresenceHandle } from "./presence";
 import Cloud, { type CloudApi } from "./components/Cloud";
 import Starfield, { type StarfieldApi } from "./components/Starfield";
@@ -16,7 +15,9 @@ import FilterBar from "./components/FilterBar";
 import IdeaPanel from "./components/IdeaPanel";
 import About from "./components/About";
 import Daily from "./components/Daily";
-import { pickDaily, todayKey } from "./daily";
+import { pickDaily, todayKey } from "./daily.ts";
+import { isVisible, normQuery, searchIdeas } from "./search.ts";
+import { escapeTarget } from "./escape.ts";
 
 // shallow-equal two vote-count maps, so an unchanged poll doesn't churn the cloud
 function sameCounts(a: Record<string, number>, b: Record<string, number>) {
@@ -28,14 +29,17 @@ function sameCounts(a: Record<string, number>, b: Record<string, number>) {
 
 export default function App() {
   const [ideas, setIdeas] = useState<Idea[]>([]);
-  const [lastScan, setLastScan] = useState("—");
+  const [lastScan, setLastScan] = useState("");
   const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState("");
+  const [resultsOpen, setResultsOpen] = useState(false);
   const [activeTags, setActiveTags] = useState<Set<string>>(new Set());
   const [hovered, setHovered] = useState<Idea | null>(null);
   const [hoverY, setHoverY] = useState(0);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [dailyOpen, setDailyOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [votes, setVotes] = useState<Record<string, number>>({}); // net count per idea (can be negative)
   const [voted, setVoted] = useState<Record<string, number>>({}); // this browser's own votes: slug -> 1 | -1
   const [views, setViews] = useState<Record<string, number>>({}); // shared total view counts
@@ -84,13 +88,15 @@ export default function App() {
 
   useEffect(() => {
     fetch("./data/ideas.json", { cache: "no-store" })
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((data: IdeasFile) => {
-        setIdeas(Array.isArray(data.ideas) ? data.ideas : []);
-        setLastScan(data.lastScan || "—");
+        const list = Array.isArray(data.ideas) ? data.ideas : [];
+        setIdeas(list);
+        setLastScan(data.lastScan || "");
+        if (!list.length) setReady(true); // nothing to lay out: drop the loader now
         // a ?idea=<slug> deep link opens automatically — `selected` is derived from the URL
       })
-      .catch(() => setReady(true));
+      .catch(() => { setLoadError(true); setReady(true); });
   }, []);
 
   // opening an idea = a view: bump the shared count, and mark it seen for this browser
@@ -140,7 +146,7 @@ export default function App() {
       const vw = window.innerWidth;
       let shift = 0;
       if (selected && vw >= 1024) {
-        const panelW = Math.min(580, vw * 0.94);
+        const panelW = Math.min(600, vw * 0.94);
         const HALF = 280; // half the widest centered overlay (tooltip ≈520) + a little
         shift = Math.max(0, HALF + 24 + panelW - vw / 2); // +24 desired gap
       }
@@ -153,7 +159,6 @@ export default function App() {
 
   // Live multi-user sync: poll the shared vote counts every few seconds (and on tab focus)
   // so everyone sees each other's upvotes within seconds — bubbles recolor/resize live.
-  // Plenty for a handful of voters; no websockets/Durable Objects needed.
   useEffect(() => {
     let alive = true;
     const pull = (initial = false) =>
@@ -203,19 +208,11 @@ export default function App() {
   }, []);
 
   // filter predicate: a bubble is dimmed if it fails the active tags OR the search
-  const dim = useCallback((d: Idea) => {
-    const tags = canonTags(d.tags);
-    if (activeTags.size && !tags.some((t) => activeTags.has(t))) return true;
-    const q = search.trim().toLowerCase();
-    if (q && !(
-      d.title.toLowerCase().includes(q) ||
-      (d.hook || "").toLowerCase().includes(q) ||
-      tags.some((t) => t.includes(q))
-    )) return true;
-    return false;
-  }, [activeTags, search]);
+  const dim = useCallback((d: Idea) => !isVisible(d, search, activeTags), [activeTags, search]);
 
   const visibleCount = useMemo(() => ideas.filter((d) => !dim(d)).length, [ideas, dim]);
+  const results = useMemo(() => searchIdeas(ideas, search, activeTags, 6), [ideas, search, activeTags]);
+  const showResults = resultsOpen && !!normQuery(search);
 
   const toggleTag = useCallback((tag: string) => {
     setActiveTags((prev) => {
@@ -225,6 +222,8 @@ export default function App() {
     });
   }, []);
   const clearFilters = useCallback(() => { setActiveTags(new Set()); setSearch(""); }, []);
+  const onSearch = useCallback((v: string) => { setSearch(v); setResultsOpen(true); }, []);
+  const pickResult = useCallback((d: Idea) => { setResultsOpen(false); openIdea(d); }, [openIdea]);
 
   const onHover = useCallback((d: Idea | null, y?: number) => { setHovered(d); if (d && typeof y === "number") setHoverY(y); }, []);
   const onSelect = useCallback((d: Idea) => openIdea(selectedSlugRef.current === d.slug ? null : d), [openIdea]);
@@ -236,43 +235,75 @@ export default function App() {
     if (arr.length) openIdea(arr[Math.floor(Math.random() * arr.length)]);
   }, [ideas, dim, openIdea]);
 
+  // ONE Escape handler for every layer (see escape.ts for why the per-modal listeners
+  // failed). Also: "/" jumps to search from anywhere that isn't already a text field.
+  const escState = { daily: dailyOpen, about: aboutOpen, help: helpOpen, results: showResults, panel: !!selected, filtered: !!(search.trim() || activeTags.size) };
+  const escRef = useRef(escState);
+  escRef.current = escState;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const t = e.target as HTMLElement | null;
+        if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+        e.preventDefault();
+        document.getElementById("search")?.focus();
+        return;
+      }
       if (e.key !== "Escape") return;
-      if (selected) openIdea(null);
-      else clearFilters();
+      switch (escapeTarget(escRef.current)) {
+        case "daily": setDailyOpen(false); break;
+        case "about": setAboutOpen(false); break;
+        case "help": setHelpOpen(false); break;
+        case "results": setResultsOpen(false); break;
+        case "panel": openIdea(null); break;
+        case "filters": clearFilters(); break;
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selected, clearFilters, openIdea]);
+  }, [clearFilters, openIdea]);
+
+  const closeDaily = useCallback(() => setDailyOpen(false), []);
+  const closeAbout = useCallback(() => setAboutOpen(false), []);
 
   return (
     <>
       <Starfield ref={starfieldRef} />
-      <div id="loader" className={"loader" + (ready ? " gone" : "")}>
+      <div id="loader" className={"loader" + (ready ? " gone" : "")} aria-hidden={ready}>
         <div className="spinner" />
-        <p>generating idea cloud…</p>
+        <p>Loading ideas</p>
       </div>
 
       <TopBar count={ideas.length} lastScan={lastScan} onAbout={() => setAboutOpen(true)} />
-      <About open={aboutOpen} onClose={() => setAboutOpen(false)} />
-      <Controls search={search} onSearch={setSearch} onRandom={openRandom} onToday={() => setDailyOpen(true)} />
+      <About open={aboutOpen} onClose={closeAbout} />
+      <Controls
+        search={search} onSearch={onSearch} onRandom={openRandom} onToday={() => setDailyOpen(true)}
+        results={results} matchCount={visibleCount} showResults={showResults}
+        onPick={pickResult} onResultsOpen={setResultsOpen}
+      />
       <Daily
-        open={dailyOpen} picks={dailyPicks} lastScan={lastScan}
-        onOpenIdea={openIdea} onClose={() => setDailyOpen(false)}
+        open={dailyOpen} picks={dailyPicks} total={ideas.length}
+        onOpenIdea={openIdea} onClose={closeDaily}
       />
 
       <main id="stage">
+        <h2 className="sr-only">Idea cloud</h2>
         <Cloud
           ref={cloudRef} ideas={ideas} dim={dim} votes={votes} seen={seen} paused={!!selected}
           onHover={onHover} onSelect={onSelect} onReady={onReady}
           onCursor={(x, y) => presenceRef.current?.sendCursor(x, y)}
           onView={(x, y, k) => starfieldRef.current?.setView(x, y, k)}
         />
+        {ready && !ideas.length && (
+          <div className="stage-empty" role="status">
+            {loadError ? "The idea list didn't load. Refresh the page to try again." : "No ideas yet. The next scan adds the first ones."}
+          </div>
+        )}
         <Tooltip idea={hovered} votes={hovered ? votes[hovered.slug] || 0 : 0} atBottom={!!hovered && hoverY < 240} />
-        <FilterBar search={search} activeTags={activeTags} visible={visibleCount} onClear={clearFilters} />
+        <FilterBar search={search} activeTags={activeTags} visible={visibleCount} total={ideas.length} onClear={clearFilters} />
         <ColorKey />
         <ViewControls
+          helpOpen={helpOpen} onToggleHelp={() => setHelpOpen((o) => !o)}
           onZoom={(f) => cloudRef.current?.zoomBy(f)}
           onPan={(dx, dy) => cloudRef.current?.panBy(dx, dy)}
           onReset={() => cloudRef.current?.resetView()}

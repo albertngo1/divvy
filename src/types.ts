@@ -26,7 +26,6 @@ export interface Node extends Idea {
   fy?: number | null;
   _rx?: number;
   _ry?: number;
-  _hue?: number;
   _p?: number; // heat rank fraction 0..1 (drives glow intensity)
   galaxy?: string;
   // canvas render caches
@@ -34,5 +33,6 @@ export interface Node extends Idea {
   _lines?: string[];            // wrapped title lines (recomputed when r changes)
   _fs?: number;                 // font size for the wrapped title
   _grad?: CanvasGradient;       // cached body gradient
-  _gradKey?: string;            // invalidation key (hue|radius) for _grad
+  _gradKey?: string;            // invalidation key (heat|radius) for _grad
+  _stroke?: string;             // cached rim color, set alongside _grad
 }

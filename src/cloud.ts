@@ -1,5 +1,6 @@
 import * as d3 from "d3";
 import type { Idea, Node } from "./types";
+import { heatColor, heatRGB, scoreToHeat } from "./heat.ts";
 
 export type DimPredicate = (d: Idea) => boolean;
 
@@ -26,22 +27,19 @@ export interface CloudHandle {
   destroy: () => void;
 }
 
-// ---- color === "heat" (AI score + upvotes, votes weighted higher), spread by
-// percentile rank so the full cool-blue → warm-amber spectrum is always used. Raw AI
-// scores cluster high (everything looks "good"), so ranking spreads them apart. ----
-// Stellar temperature convention (fits the sun/galaxy theme): coolest = red, hottest = blue.
-const HUE_LOW = 18;   // lowest-ranked idea → red (cool star)
-const HUE_HIGH = 220; // highest-ranked idea → blue-white (hot star)
-const hueBySlug = new Map<string, number>(); // populated by the live cloud's paint()
+// ---- color === "heat" (AI score + votes, votes weighted higher), spread by percentile
+// rank so the whole ramp is always used: raw AI scores cluster high, ranking spreads them.
+// The ramp itself (src/heat.ts) follows stellar temperature: ember → white → blue. ----
+const heatBySlug = new Map<string, number>(); // rank fraction 0..1, filled by the live cloud's paint()
+const heatOf = (d: Idea) => heatBySlug.get(d.slug) ?? scoreToHeat(d.score);
+const colorOf = (d: Idea) => heatColor(heatOf(d));
+const colorAlpha = (d: Idea, a: number) => heatColor(heatOf(d), a);
 
-function scoreHue(score: number): number {
-  // fallback used before the cloud has ranked everything (e.g. no distribution yet)
-  const s = Math.max(30, Math.min(90, Number.isFinite(score) ? score : 55));
-  return HUE_LOW - ((s - 30) / 60) * (HUE_LOW - HUE_HIGH);
+// galaxy keys are lowercase data; on the chart they read as proper names
+const ACRONYMS: Record<string, string> = { ai: "AI", ml: "ML" };
+function galaxyName(key: string): string {
+  return key.split(" ").map((w) => ACRONYMS[w] || (w === "&" ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
 }
-const hueOf = (d: Idea) => hueBySlug.get(d.slug) ?? scoreHue(d.score);
-const colorOf = (d: Idea) => `hsl(${hueOf(d)}, 74%, 62%)`;
-const colorAlpha = (d: Idea, a: number) => `hsla(${hueOf(d)}, 74%, 62%, ${a})`;
 
 function radiusFor(score: number, n: number): number {
   const s = Number.isFinite(score) ? score : 50;
@@ -52,14 +50,14 @@ function radiusFor(score: number, n: number): number {
 
 // ---- canvas text: wrap a title to fit inside its circle, pick a font size. Mirrors the
 // old SVG fitText but measures with the 2D context. Result cached on the node (keyed by r). ----
-const BUBBLE_FONT = '600 %FSpx "Inter", system-ui, -apple-system, sans-serif';
+const BUBBLE_FONT = '600 %FSpx "Atkinson Hyperlegible Next", system-ui, -apple-system, sans-serif';
 function fitLines(ctx: CanvasRenderingContext2D, d: Node): { lines: string[]; fs: number } {
   const r = d.r;
   const words = String(d.title).split(/\s+/);
   const maxLines = r < 46 ? 2 : r < 72 ? 3 : 4;
   const padW = r * 1.42;
   const padH = r * 1.32;
-  let fs = Math.min(16, Math.max(9, r * 0.29));
+  let fs = Math.min(21, Math.max(9.5, r * 0.31));
   let lines: string[] = [];
   while (true) {
     ctx.font = BUBBLE_FONT.replace("%FS", fs.toFixed(1));
@@ -217,14 +215,23 @@ export function createCloud(canvasEl: HTMLCanvasElement, ideas: Idea[], handlers
     }
   };
 
+  // lastSimTick: the sim's own timer only runs after a reheat (drag, vote resize). The
+  // synchronous pre-settle below leaves alpha just above d3's threshold on big clouds, so
+  // "alpha > x" alone kept the render loop drawing at ~33fps forever; ask whether the
+  // timer actually ticked recently instead.
+  let lastSimTick = -Infinity;
   const sim = d3.forceSimulation<Node>(nodes)
     .force("collide", d3.forceCollide<Node>().radius((d) => d.r + 3).strength(1).iterations(4))
     .force("orbit", orbit)
     .alphaDecay(0.03)
-    .on("tick", () => wake());
+    .on("tick", () => { lastSimTick = performance.now(); wake(); });
 
   // ---- view transform (pan/zoom). d3-zoom owns it on the canvas element; we read it back. ----
   let transform = d3.zoomIdentity;
+  // until the viewer pans or zooms, a resize (phone rotation, mobile browsers settling their
+  // viewport after load, a desktop window resize) re-fits the whole cloud instead of
+  // leaving it framed for the old size and cut off at the edges
+  let userMoved = false;
 
   // ---- animation-loop state (declared early: paint()/tick call wake() during setup) ----
   const IDLE_MS = 4000;   // freeze the wobble after this long with no interaction
@@ -240,7 +247,7 @@ export function createCloud(canvasEl: HTMLCanvasElement, ideas: Idea[], handlers
     if (!running) { running = true; raf = requestAnimationFrame(frame); }
   }
 
-  // ---- heat coloring: recompute each node's hue + rank fraction from AI score + votes ----
+  // ---- heat coloring: recompute each node's rank fraction from AI score + votes ----
   let curVotes: Record<string, number> = {};
   function paint() {
     const scoreOf = (n: Node) => (Number.isFinite(n.score) ? n.score : 50);
@@ -257,8 +264,8 @@ export function createCloud(canvasEl: HTMLCanvasElement, ideas: Idea[], handlers
     });
     const order = [...nodes].sort((a, b) => heat.get(a.slug)! - heat.get(b.slug)!);
     const last = Math.max(1, order.length - 1);
-    order.forEach((n, i) => { n._hue = HUE_LOW - (i / last) * (HUE_LOW - HUE_HIGH); n._p = i / last; });
-    nodes.forEach((n) => { hueBySlug.set(n.slug, n._hue!); n._gradKey = undefined; }); // invalidate cached gradients
+    order.forEach((n, i) => { n._p = i / last; });
+    nodes.forEach((n) => { heatBySlug.set(n.slug, n._p!); n._gradKey = undefined; }); // invalidate cached gradients
     wake();
   }
 
@@ -303,6 +310,7 @@ export function createCloud(canvasEl: HTMLCanvasElement, ideas: Idea[], handlers
       return !hitTest(wx, wy); // pan only when NOT on a bubble (bubbles are dragged instead)
     })
     .on("zoom", (event) => {
+      if (event.sourceEvent) userMoved = true;
       transform = event.transform;
       handlers.onView?.(transform.x, transform.y, transform.k);
       wake();
@@ -373,6 +381,8 @@ export function createCloud(canvasEl: HTMLCanvasElement, ideas: Idea[], handlers
   // ---- live peer cursors ----
   const peerMap = new Map<string, CloudPeer>();
   const CURSOR_PATH = new Path2D("M0 0 L0 15 L4 11.5 L6.6 17.2 L8.7 16.2 L6.1 10.6 L11 10.4 Z");
+  // unit four-point star for the galaxy suns
+  const SPARK = new Path2D("M0 -1 Q0.14 -0.14 1 0 Q0.14 0.14 0 1 Q-0.14 0.14 -1 0 Q-0.14 -0.14 0 -1 Z");
 
   // ---- WASD / arrow-key panning ----
   const panKeys = new Set<string>();
@@ -412,7 +422,19 @@ export function createCloud(canvasEl: HTMLCanvasElement, ideas: Idea[], handlers
       minY = Math.min(minY, d.y - d.r); maxY = Math.max(maxY, d.y + d.r);
     });
     const pad = width < 640 ? 24 : 80;
-    const fitK = Math.max(0.15, Math.min(1, (width - pad) / (maxX - minX), (height - pad) / (maxY - minY)));
+    // floor 0.1: phones need to go that far out for the whole sky to fit (0.15 clipped it)
+    const kFor = () => Math.max(0.1, Math.min(1, (width - pad) / (maxX - minX), (height - pad) / (maxY - minY)));
+    // galaxy names are drawn at a near-constant screen size, so their world-space extent
+    // depends on the zoom: fit the bubbles, widen the box by the labels at that zoom, refit
+    let fitK = kFor();
+    galaxyKeys.forEach((gk) => {
+      const p = gpos[gk];
+      const fs = Math.max(14, Math.min(34, 13.5 / fitK));
+      const hw = galaxyName(gk).length * fs * 0.27;
+      minX = Math.min(minX, p.x - hw); maxX = Math.max(maxX, p.x + hw);
+      maxY = Math.max(maxY, p.y + sunR[gk] * 0.45 + 6 + fs * 1.25);
+    });
+    fitK = kFor();
     const tx = width / 2 - (fitK * (minX + maxX)) / 2;
     const ty = height / 2 - (fitK * (minY + maxY)) / 2;
     const t = d3.zoomIdentity.translate(tx, ty).scale(fitK);
@@ -427,18 +449,30 @@ export function createCloud(canvasEl: HTMLCanvasElement, ideas: Idea[], handlers
   // On phones / coarse pointers OR very large clouds, drop the continuous ambient wobble
   // (the main per-frame cost). Elsewhere it plays until the cloud goes idle.
   const reduceMotion = window.matchMedia?.("(pointer: coarse)")?.matches
+    || window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
     || window.innerWidth <= 640 || nodes.length > 600;
 
   function bodyGradient(n: Node): CanvasGradient {
-    const key = `${Math.round(n._hue ?? 0)}|${Math.round(n.r)}`;
+    const p = n._p ?? 0.5;
+    const key = `${Math.round(p * 200)}|${Math.round(n.r)}`;
     if (n._gradKey === key && n._grad) return n._grad;
-    const r = n.r, h = n._hue ?? 200;
+    const r = n.r;
+    const [cr, cg, cb] = heatRGB(p);
     const g = ctx.createRadialGradient(-r * 0.15, -r * 0.2, r * 0.06, 0, 0, r * 1.05);
-    g.addColorStop(0, `hsla(${h},74%,62%,0.5)`);
-    g.addColorStop(0.55, `hsla(${h},74%,62%,0.16)`);
-    g.addColorStop(1, `hsla(${h},74%,62%,0.05)`);
+    g.addColorStop(0, `rgba(${cr},${cg},${cb},0.46)`);
+    g.addColorStop(0.6, `rgba(${cr},${cg},${cb},0.18)`);
+    g.addColorStop(1, `rgba(${cr},${cg},${cb},0.1)`);
     n._grad = g; n._gradKey = key;
+    n._stroke = `rgba(${cr},${cg},${cb},0.85)`;
     return g;
+  }
+
+  // which galaxies still have a visible (un-dimmed) member — a sun whose whole ring is
+  // filtered out fades with it, so a search doesn't leave a sky full of empty labels
+  const galaxyLit = new Map<string, boolean>();
+  function computeGalaxyLit() {
+    galaxyKeys.forEach((gk) => galaxyLit.set(gk, false));
+    for (const d of nodes) if (!dimPred(d)) galaxyLit.set(d.galaxy!, true);
   }
 
   function draw(t: number) {
@@ -454,13 +488,14 @@ export function createCloud(canvasEl: HTMLCanvasElement, ideas: Idea[], handlers
     const cullPad = 120 / k;
     const cMinX = vx0 - cullPad, cMinY = vy0 - cullPad, cMaxX = vx1 + cullPad, cMaxY = vy1 + cullPad;
 
-    // 1) nebula discs behind each galaxy
+    // 1) nebula discs behind each galaxy (faint; structure, not content)
     for (const gk of galaxyKeys) {
       const p = gpos[gk], R = clusterR[gk] * 0.94;
+      const lit = galaxyLit.get(gk) !== false;
       const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R);
-      g.addColorStop(0, "rgba(130,150,255,0.10)");
-      g.addColorStop(0.68, "rgba(120,140,255,0.035)");
-      g.addColorStop(1, "rgba(120,140,255,0)");
+      g.addColorStop(0, lit ? "rgba(140,160,230,0.075)" : "rgba(140,160,230,0.025)");
+      g.addColorStop(0.68, "rgba(130,150,220,0.025)");
+      g.addColorStop(1, "rgba(130,150,220,0)");
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, 2 * Math.PI); ctx.fill();
     }
@@ -470,40 +505,50 @@ export function createCloud(canvasEl: HTMLCanvasElement, ideas: Idea[], handlers
     // stroke per node (1000s/frame), so skip the whole pass when zoomed out — only draw rays
     // once you're zoomed in enough to actually read them, where culling leaves just a handful.
     if (k > 0.22) {
-      ctx.lineWidth = 1.1;
+      ctx.lineWidth = 1;
       for (const d of nodes) {
         const rx = d._rx ?? d.x, ry = d._ry ?? d.y;
         if (rx < cMinX || rx > cMaxX || ry < cMinY || ry > cMaxY) continue;
         const c = gpos[d.galaxy!];
-        ctx.strokeStyle = dimPred(d) ? "rgba(198,214,255,0.05)" : "rgba(198,214,255,0.32)";
+        ctx.strokeStyle = dimPred(d) ? "rgba(190,205,240,0.04)" : "rgba(190,205,240,0.18)";
         ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(c.x, c.y); ctx.stroke();
       }
     }
 
-    // 3) galaxy suns (glow + warm body + label)
+    // 3) galaxy suns, drawn like a star chart's named stars: a small crisp core, a soft
+    // halo, a hairline ring marking the sun's reach, and the domain name set in italic
+    // beneath it. Deliberately dimmer than the ideas — suns are structure, ideas content.
     for (const gk of galaxyKeys) {
       const p = gpos[gk], R = sunR[gk];
-      const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R * 1.5);
-      glow.addColorStop(0, "rgba(255,247,224,0.85)");
-      glow.addColorStop(0.45, "rgba(255,222,158,0.4)");
-      glow.addColorStop(1, "rgba(255,205,130,0)");
+      const lit = galaxyLit.get(gk) !== false;
+      ctx.globalAlpha = lit ? 1 : 0.28;
+      const core = R * 0.3;
+      const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R * 1.05);
+      glow.addColorStop(0, "rgba(255,240,214,0.42)");
+      glow.addColorStop(0.3, "rgba(255,226,180,0.14)");
+      glow.addColorStop(1, "rgba(255,220,170,0)");
       ctx.fillStyle = glow;
-      ctx.beginPath(); ctx.arc(p.x, p.y, R * 1.5, 0, 2 * Math.PI); ctx.fill();
-      const body = ctx.createRadialGradient(p.x - R * 0.24, p.y - R * 0.34, R * 0.05, p.x, p.y, R);
-      body.addColorStop(0, "rgba(255,250,236,0.96)");
-      body.addColorStop(0.55, "rgba(255,223,150,0.5)");
-      body.addColorStop(1, "rgba(250,198,120,0.22)");
-      ctx.fillStyle = body;
-      ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, 2 * Math.PI); ctx.fill();
-      ctx.lineWidth = 1.4; ctx.strokeStyle = "rgba(255,224,150,0.55)"; ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x, p.y, R * 1.05, 0, 2 * Math.PI); ctx.fill();
+      ctx.lineWidth = 1; ctx.strokeStyle = "rgba(255,232,196,0.16)";
+      ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, 2 * Math.PI); ctx.stroke();
+      // the sun itself: a four-point star (the same mark as the wordmark), so a sun can't
+      // be mistaken for an idea bubble or an "unseen" point
+      ctx.fillStyle = "rgba(255,246,228,0.96)";
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(core * 1.5, core * 1.5); ctx.fill(SPARK); ctx.restore();
       if (k > 0.12) {
-        ctx.font = '700 17px "Fraunces", serif';
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.lineWidth = 4.5; ctx.strokeStyle = "rgba(46,26,4,0.9)";
-        ctx.strokeText(gk.toUpperCase(), p.x, p.y);
-        ctx.fillStyle = "rgba(255,252,245,0.98)";
-        ctx.fillText(gk.toUpperCase(), p.x, p.y);
+        // label size is clamped in SCREEN px so it stays readable when zoomed out
+        const fsz = Math.max(14, Math.min(34, 13.5 / k));
+        ctx.font = `italic 500 ${fsz.toFixed(1)}px "Newsreader", Georgia, serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "top";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = Math.max(3, Math.min(12, 3.2 / k)); ctx.strokeStyle = "rgba(8,12,22,0.85)";
+        const ly = p.y + core * 1.5 + 6;
+        const label = galaxyName(gk);
+        ctx.strokeText(label, p.x, ly);
+        ctx.fillStyle = "rgba(246,236,218,0.94)";
+        ctx.fillText(label, p.x, ly);
       }
+      ctx.globalAlpha = 1;
     }
 
     // 4a) BLOOM pass — hot (high-heat) bubbles blow out and bleed light into their
@@ -526,26 +571,17 @@ export function createCloud(canvasEl: HTMLCanvasElement, ideas: Idea[], handlers
       let heat = (p - 0.5) / 0.5;
       heat = heat > 0 ? heat * heat : 0; // quadratic ramp, 0 below the midline
       if (heat < 0.015 && hv < 0.01) continue;
-      const h = d._hue ?? 200;
-      const glowA = 0.6 * heat + 0.22 * hv;          // saturated colored bloom, no white haze
-      const R = d.r * (1.3 + 1.7 * heat + 0.3 * hv); // tighter than before
-      const L = 60 + 16 * heat;
+      const [hr, hg, hb] = heatRGB(p);
+      const glowA = 0.5 * heat + 0.2 * hv;           // colored bloom, no white haze
+      const R = d.r * (1.3 + 1.6 * heat + 0.3 * hv);
       const g = ctx.createRadialGradient(rx, ry, 0, rx, ry, R);
-      g.addColorStop(0, `hsla(${h},88%,${L}%,${glowA.toFixed(3)})`);
-      g.addColorStop(0.4, `hsla(${h},88%,${L}%,${(glowA * 0.3).toFixed(3)})`);
-      g.addColorStop(1, `hsla(${h},88%,${L}%,0)`);
+      g.addColorStop(0, `rgba(${hr},${hg},${hb},${glowA.toFixed(3)})`);
+      g.addColorStop(0.4, `rgba(${hr},${hg},${hb},${(glowA * 0.3).toFixed(3)})`);
+      g.addColorStop(1, `rgba(${hr},${hg},${hb},0)`);
       ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(rx, ry, R, 0, 2 * Math.PI); ctx.fill();
-      // white-hot core for the very hottest handful
-      if (p > 0.82) {
-        const t = (p - 0.82) / 0.18;
-        const cr = d.r * (0.8 + 0.4 * hv);
-        const cg = ctx.createRadialGradient(rx, ry, 0, rx, ry, cr);
-        cg.addColorStop(0, `hsla(${h},70%,97%,${(0.5 * t).toFixed(3)})`);
-        cg.addColorStop(1, `hsla(${h},70%,97%,0)`);
-        ctx.fillStyle = cg;
-        ctx.beginPath(); ctx.arc(rx, ry, cr, 0, 2 * Math.PI); ctx.fill();
-      }
+      // an annulus, not a disc: the glow rings the bubble and leaves its face (and the
+      // title on it) at full contrast
+      ctx.beginPath(); ctx.arc(rx, ry, R, 0, 2 * Math.PI); ctx.arc(rx, ry, d.r * 0.92, 0, 2 * Math.PI, true); ctx.fill();
     }
     }
     ctx.globalCompositeOperation = "source-over";
@@ -560,8 +596,6 @@ export function createCloud(canvasEl: HTMLCanvasElement, ideas: Idea[], handlers
       const er = d.r * k;                    // effective on-screen radius (LOD gate)
       const alpha = dim ? 0.06 : 1;
       ctx.globalAlpha = alpha;
-      const h = d._hue ?? 200;
-      const p = d._p ?? 0.5;
 
       // Always render the full glassy bubble (never a degraded flat dot/marble) so the
       // cloud looks the same at every zoom — just smaller when zoomed out.
@@ -575,28 +609,35 @@ export function createCloud(canvasEl: HTMLCanvasElement, ideas: Idea[], handlers
       ctx.fillStyle = bodyGradient(d);
       ctx.beginPath(); ctx.arc(0, 0, d.r, 0, 2 * Math.PI); ctx.fill();
       ctx.lineWidth = (1.4 + 0.8 * hv);
-      ctx.strokeStyle = `hsla(${h},74%,62%,${(0.7 + 0.3 * p).toFixed(2)})`;
+      ctx.strokeStyle = d._stroke!;
       ctx.stroke();
       ctx.restore();
 
       // title (drawn at all zooms; fitLines scales/truncates it to the circle)
       if (er > 6 && !dim) {
         if (!d._lines) { const fit = fitLines(ctx, d); d._lines = fit.lines; d._fs = fit.fs; }
-        const fs = d._fs!, lineH = fs * 1.08;
+        const fs = d._fs!, lineH = fs * 1.1;
         ctx.font = BUBBLE_FONT.replace("%FS", fs.toFixed(1));
-        ctx.fillStyle = "#fff";
-        ctx.shadowColor = "rgba(0,0,0,0.55)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 1;
+        // Small text gets a dark halo stroke (instead of the old blurred shadow) so it holds
+        // up over bright bubbles; once the title is >= 15px on screen it reads fine bare,
+        // and stroking big glyphs every frame was the main cost of zooming in.
+        const halo = fs * k < 15;
+        if (halo) { ctx.lineJoin = "round"; ctx.lineWidth = Math.max(2.5, fs * 0.28); ctx.strokeStyle = "rgba(6,9,18,0.72)"; }
+        ctx.fillStyle = "#fbfbfe";
         const y0 = -((d._lines.length - 1) * lineH) / 2;
-        d._lines.forEach((ln, i) => ctx.fillText(ln, 0, y0 + i * lineH));
-        ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+        for (let i = 0; i < d._lines.length; i++) {
+          if (halo) ctx.strokeText(d._lines[i], 0, y0 + i * lineH);
+          ctx.fillText(d._lines[i], 0, y0 + i * lineH);
+        }
       }
 
-      // "unseen" pip
+      // "unseen" mark: a small bright point on the rim, like a new star on the chart
       if (er > 8 && !dim && !seenSet.has(d.slug)) {
-        ctx.fillStyle = "#ffd166";
-        ctx.shadowColor = "rgba(255,209,102,0.9)"; ctx.shadowBlur = 3;
-        ctx.beginPath(); ctx.arc(d.r * 0.72, -d.r * 0.72, 4, 0, 2 * Math.PI); ctx.fill();
-        ctx.shadowColor = "transparent"; ctx.shadowBlur = 0;
+        const px = d.r * 0.72, py = -d.r * 0.72;
+        ctx.fillStyle = "rgba(6,9,18,0.9)";
+        ctx.beginPath(); ctx.arc(px, py, 5, 0, 2 * Math.PI); ctx.fill();
+        ctx.fillStyle = "#fff6e4";
+        ctx.beginPath(); ctx.arc(px, py, 3.2, 0, 2 * Math.PI); ctx.fill();
       }
 
       ctx.restore();
@@ -613,7 +654,7 @@ export function createCloud(canvasEl: HTMLCanvasElement, ideas: Idea[], handlers
         ctx.lineWidth = 1; ctx.strokeStyle = "rgba(4,5,10,0.6)";
         ctx.fill(CURSOR_PATH); ctx.stroke(CURSOR_PATH);
         if (peer.name) {
-          ctx.font = '600 12px "Inter", system-ui, sans-serif';
+          ctx.font = '600 12px "Atkinson Hyperlegible Next", system-ui, sans-serif';
           ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
           ctx.lineWidth = 3; ctx.strokeStyle = "rgba(4,5,10,0.82)";
           ctx.strokeText(peer.name, 14, 13);
@@ -632,6 +673,7 @@ export function createCloud(canvasEl: HTMLCanvasElement, ideas: Idea[], handlers
       let dx = 0, dy = 0;
       panKeys.forEach((key) => { dx += PAN_MAP[key][0]; dy += PAN_MAP[key][1]; });
       if (dx || dy) {
+        userMoved = true;
         const step = 20 / transform.k; // ~1200px/s on-screen, constant at any zoom
         canvas.call(zoom.translateBy, dx * step, dy * step);
       }
@@ -655,7 +697,7 @@ export function createCloud(canvasEl: HTMLCanvasElement, ideas: Idea[], handlers
     const wobbleWanted = !reduceMotion && !paused && !idle && transform.k > 0.08;
     wobbleAmp += ((wobbleWanted ? 1 : 0) - wobbleAmp) * 0.16;
     if (wobbleAmp < 0.01) wobbleAmp = 0;
-    const simActive = sim.alpha() > 0.005;
+    const simActive = sim.alpha() > sim.alphaMin() && ts - lastSimTick < 250;
     const recentlyActive = ts - lastActivity < 160; // keep drawing right after any interaction
 
     if (ts - lastFrame >= FRAME_MS) {
@@ -685,18 +727,24 @@ export function createCloud(canvasEl: HTMLCanvasElement, ideas: Idea[], handlers
     }
   }
 
+  computeGalaxyLit();
   handlers.onReady?.();
   draw(performance.now());
   wake();
 
+  // Titles are measured once and cached. If the web font arrives after the first paint,
+  // re-measure so wrapped lines match the face actually drawn.
+  document.fonts?.ready.then(() => { nodes.forEach((n) => { n._lines = undefined; }); wake(); }).catch(() => {});
+
   const onResize = () => {
     width = window.innerWidth; height = window.innerHeight;
     sizeCanvas();
+    if (!userMoved) fitView(false);
     wake();
   };
   window.addEventListener("resize", onResize);
 
-  function applyDim() { wake(); }
+  function applyDim() { computeGalaxyLit(); wake(); }
 
   return {
     setDim(pred: DimPredicate) { dimPred = pred; applyDim(); },
@@ -710,14 +758,16 @@ export function createCloud(canvasEl: HTMLCanvasElement, ideas: Idea[], handlers
     },
     removePeer(id: string) { peerMap.delete(id); wake(); },
     zoomBy(factor: number) {
+      userMoved = true;
       canvas.transition().duration(200).call(zoom.scaleBy, factor, [width / 2, height / 2]);
       wake();
     },
     panBy(dx: number, dy: number) {
+      userMoved = true;
       canvas.transition().duration(200).call(zoom.translateBy, dx / transform.k, dy / transform.k);
       wake();
     },
-    resetView() { fitView(true); },
+    resetView() { userMoved = false; fitView(true); },
     setPaused(v: boolean) {
       if (paused === v) return;
       paused = v;
@@ -734,7 +784,7 @@ export function createCloud(canvasEl: HTMLCanvasElement, ideas: Idea[], handlers
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       sim.stop();
-      hueBySlug.clear();
+      heatBySlug.clear();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
     },
