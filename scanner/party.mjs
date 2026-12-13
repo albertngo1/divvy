@@ -13,7 +13,7 @@
 import { writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { slugify, normTitle, shuffle, extractJSON, callClaude, loadIdeas, openNovelty, avoidBlock } from "./lib.mjs";
+import { slugify, normTitle, shuffle, askForIdeas, loadIdeas, openNovelty, avoidBlock } from "./lib.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..");
@@ -100,7 +100,7 @@ async function main() {
 
   // The fan-out: every agent runs concurrently; one failing agent doesn't sink the batch.
   const settled = await Promise.allSettled(
-    themes.map((t, i) => callClaude(buildPartyPrompt(t, avoids[i])).then(extractJSON)),
+    themes.map((t, i) => askForIdeas(buildPartyPrompt(t, avoids[i]))),
   );
 
   const fresh = [];

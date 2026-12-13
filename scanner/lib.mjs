@@ -53,21 +53,42 @@ function escapeRawControls(text) {
 // Pinned so a CLI default change never silently swaps the generator. Override: DIVVY_MODEL=...
 export const MODEL = process.env.DIVVY_MODEL || "claude-opus-5-5";
 
+// Pinned too: without --effort the CLI picks its own default (it was "medium" in Dec 2026).
+export const EFFORT = process.env.DIVVY_EFFORT || "max";
+
+// Max effort thinks for many minutes per call; 5 minutes used to be the whole budget.
+const TIMEOUT_MS = Number(process.env.DIVVY_TIMEOUT_MS || 1000 * 60 * 45);
+
 // One-shot `claude -p`. stdin is ignored so claude doesn't block waiting on it.
-export function callClaude(prompt, { timeoutMs = 1000 * 300 } = {}) {
+export function callClaude(prompt, { timeoutMs = TIMEOUT_MS } = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn("claude", ["-p", prompt, "--model", MODEL, "--dangerously-skip-permissions"], {
+    // Set the env var as well, so an inherited lower value can't compete with the flag.
+    const child = spawn("claude", ["-p", prompt, "--model", MODEL, "--effort", EFFORT, "--dangerously-skip-permissions"], {
       stdio: ["ignore", "pipe", "inherit"],
+      env: { ...process.env, CLAUDE_CODE_EFFORT_LEVEL: EFFORT },
       timeout: timeoutMs,
     });
     let out = "";
     child.stdout.on("data", (c) => { out += c; });
     child.on("error", reject);
-    child.on("close", (code) => {
-      if (code !== 0) reject(new Error(`claude exited ${code}`));
+    child.on("close", (code, signal) => {
+      if (signal) reject(new Error(`claude killed by ${signal} (timeout is ${timeoutMs} ms)`));
+      else if (code !== 0) reject(new Error(`claude exited ${code}`));
       else resolve(out);
     });
   });
+}
+
+// Ask for a JSON array of ideas. An unescaped quote in a PRD makes the whole reply unparseable,
+// so try once more before giving up on the batch.
+export async function askForIdeas(prompt, opts) {
+  try {
+    return extractJSON(await callClaude(prompt, opts));
+  } catch (e) {
+    if (!/JSON/.test(e.message)) throw e;
+    console.error(`  bad JSON from claude, asking again: ${e.message}`);
+    return extractJSON(await callClaude(prompt, opts));
+  }
 }
 
 export async function loadIdeas(ideasFile) {

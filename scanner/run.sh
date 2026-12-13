@@ -43,8 +43,13 @@ fi
 if [[ -n "$(git status --porcelain public/data/)" ]]; then
   git add public/data/
   git commit -q -m "divvy: scan + problems + party $(date +%F) — new ideas"
-  git push -q
-  echo "pushed" >> "$LOG"
+  # A push publishes the site. DIVVY_NO_PUSH=1 keeps the commit local for review first.
+  if [[ "${DIVVY_NO_PUSH:-}" == "1" ]]; then
+    echo "committed, not pushed (DIVVY_NO_PUSH)" >> "$LOG"
+  else
+    git push -q
+    echo "pushed" >> "$LOG"
+  fi
 else
   echo "no changes" >> "$LOG"
 fi

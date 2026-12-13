@@ -11,7 +11,7 @@
 import { writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { slugify, normTitle, shuffle, extractJSON, callClaude, loadIdeas, openNovelty, avoidBlock } from "./lib.mjs";
+import { slugify, normTitle, shuffle, askForIdeas, loadIdeas, openNovelty, avoidBlock } from "./lib.mjs";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..");
 const DATA = join(ROOT, "public", "data"); // Vite serves public/ at the site root
@@ -124,8 +124,8 @@ const PROVOCATIONS = [
   "A generative-art or audio piece that makes something new every time it runs.",
 ];
 
-// Domains the cloud is HUNGRY for (party/social games are already ~40% of the cloud, so they
-// are deliberately excluded here). Each run steers toward a couple of these for variety.
+// Domains the cloud is HUNGRY for (party/social games have their own generator, party.mjs, so
+// they are deliberately excluded here). Each run steers toward a couple of these for variety.
 const HUNGRY_DOMAINS = [
   "dev & ops (devtools, git, CI, homelab, observability, CLI)",
   "ai & ml (llm apps, agents, computer-vision, embeddings)",
@@ -189,7 +189,7 @@ function buildPrompt(digest, avoid) {
 
 Riff ${HOW_MANY} FRESH, buildable weekend-project or video-game ideas. Let the feeds spark you SIDEWAYS — do not summarize or clone them. Cross-pollinate across sources. Favor a novel ANGLE over a novel topic. Be genuinely creative and a little mischievous. Skip anything generic or done to death (another wrapper, another to-do app, "run a local model", a straight clone of something in the feed).
 
-IMPORTANT — VARIETY MANDATE: the cloud is heavily over-indexed on multiplayer/party/social-deduction games (they are ~40% of it already). Do NOT default to "N players each on their phone…". Unless a party concept is genuinely exceptional, make these ${HOW_MANY} ideas SOLO tools, toys, visualizations, games, or real businesses. Spread them across DIFFERENT domains — do not return ${HOW_MANY} variations on one theme.
+IMPORTANT — VARIETY MANDATE: a separate generator already supplies the multiplayer/party/social-deduction games, and the cloud should not be mostly those. Do NOT default to "N players each on their phone…". Unless a party concept is genuinely exceptional, make these ${HOW_MANY} ideas SOLO tools, toys, visualizations, games, or real businesses. Spread them across DIFFERENT domains — do not return ${HOW_MANY} variations on one theme.
 
 Aim this run at these hungry domains (pick different ones for each idea):
 ${focusBlock}
@@ -240,8 +240,7 @@ async function main() {
   const avoid = avoidBlock(neighbours, byslug, fallback);
   console.log(`Divvy scan: novelty ${novelty.enabled ? `on (${novelty.size} vectors, max cos ${novelty.threshold})` : "OFF — title dedup only"}; avoid-list ${neighbours.length ? `${neighbours.length} retrieved` : `${fallback.length} sampled`}${DRY ? " [dry]" : ""}`);
 
-  const raw = await callClaude(buildPrompt(digest, avoid));
-  const fresh = extractJSON(raw);
+  const fresh = await askForIdeas(buildPrompt(digest, avoid));
   const SOURCES = new Set(["hn", "github", "steam", "lobsters", "producthunt", "arxiv", "wild"]);
   const today = new Date().toISOString().slice(0, 10);
   let added = 0, skipped = 0, tooSimilar = 0;

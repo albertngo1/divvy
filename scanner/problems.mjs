@@ -10,7 +10,7 @@
 import { writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { slugify, normTitle, shuffle, extractJSON, callClaude, loadIdeas, openNovelty, avoidBlock } from "./lib.mjs";
+import { slugify, normTitle, shuffle, askForIdeas, loadIdeas, openNovelty, avoidBlock } from "./lib.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = join(HERE, "..", "public", "data");
@@ -120,7 +120,7 @@ async function main() {
   const avoid = avoidBlock(neighbours, byslug, fallback);
   console.log(`Divvy problems: novelty ${novelty.enabled ? `on (${novelty.size} vectors)` : "OFF"}${DRY ? " [dry]" : ""}`);
 
-  const fresh = extractJSON(await callClaude(buildPrompt(digest, avoid)));
+  const fresh = await askForIdeas(buildPrompt(digest, avoid));
   const today = new Date().toISOString().slice(0, 10);
   let added = 0;
 
