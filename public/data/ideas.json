@@ -2,6 +2,130 @@
   "lastScan": "2026-12-13",
   "ideas": [
     {
+      "slug": "junk-drawer",
+      "title": "Junk Drawer",
+      "hook": "Every phone hides a different sentence with a blank, you get sixty seconds to grab a real object from anywhere in the house to fill it, and a tiny language model pays you its surprise in bits, but only if the room can still match your cheese grater to your secret sentence.",
+      "tags": [
+        "party",
+        "physical",
+        "scavenger-hunt",
+        "wordgame"
+      ],
+      "score": 65,
+      "source": "party",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "little-bird",
+      "title": "Little Bird",
+      "hook": "A tiny language model has overheard everyone's most embarrassing confession, and whispering it the right word on your phone makes it squawk the rest of that sentence to you alone, except it also makes things up, and only how sure it sounds tells real gossip from invention.",
+      "tags": [
+        "party",
+        "deduction",
+        "wordgame",
+        "hidden-information"
+      ],
+      "score": 72,
+      "source": "party",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "before-the-window",
+      "title": "Before the Window",
+      "hook": "The federal fund for securing houses of worship opens state windows as short as ten days, too short for a small mosque or storefront church to get a federal entity ID, a vulnerability assessment and a threat log; Before the Window keeps that packet 90% done all year and texts the board the hour their state opens.",
+      "tags": [
+        "security",
+        "grants",
+        "houses-of-worship",
+        "nonprofits"
+      ],
+      "score": 57,
+      "source": "news",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "who-gets-the-cloth",
+      "title": "Who Gets the Cloth",
+      "hook": "With 2% CHG bathing cloths on backorder for months, infection preventionists are rationing them by hallway guesswork; Who Gets the Cloth joins this morning's central-line census to the packs actually on each unit and prints whose bath gets the antiseptic today, plus the date each tier gets cut if the next truck slips.",
+      "tags": [
+        "health",
+        "hospital-ops",
+        "infection-control",
+        "shortage"
+      ],
+      "score": 60,
+      "source": "news",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "not-our-code",
+      "title": "Not Our Code",
+      "hook": "Cities learn about fake QR stickers on their parking meters from drivers who paid a phishing site and still got a ticket; Not Our Code spots the wave in the city's own enforcement data, blocks where plates suddenly turn up unpaid while nothing else changed, and sends an officer whose phone checks every code on the meter.",
+      "tags": [
+        "civic",
+        "fraud",
+        "parking",
+        "anomaly-detection"
+      ],
+      "score": 63,
+      "source": "news",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "same-road",
+      "title": "Same Road",
+      "hook": "A rural vet can't justify a 40-minute drive to see three goats, and since 2023 their owner can't buy penicillin without a vet on record; Same Road lets the vet post a route day, fills it with every small farm along the way, and splits the trip fee by how far each stop bends the route.",
+      "tags": [
+        "agriculture",
+        "veterinary",
+        "routing",
+        "rural"
+      ],
+      "score": 67,
+      "source": "news",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "comes-due",
+      "title": "Comes Due",
+      "hook": "A RimWorld-style mood panel for your real life that learns, from a few taps a day, how hard each thing you do hits you and how long it lingers, then sorts your habits into loans (+3 tonight, then -2 for the next two days) and investments (-1 now, +2 all week).",
+      "tags": [
+        "quantified-self",
+        "habits",
+        "health"
+      ],
+      "score": 63,
+      "source": "wild",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "scream-test",
+      "title": "Scream Test",
+      "hook": "Turn off the 400 servers nobody claims, the way sysadmins always have, but safely: it reads your flow logs to work out how long each box must stay dark before silence really means dead, parks it behind a page that says 'click here if this was yours,' and turns every scream into an owner of record.",
+      "tags": [
+        "saas",
+        "b2b",
+        "logs",
+        "automation"
+      ],
+      "score": 66,
+      "source": "github",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "fused-off",
+      "title": "Fused Off",
+      "hook": "A chip-binning tycoon drawn from 811,000 real wafer maps: once your yields get good, the only way to stock the cheap three-core part is to switch off a perfect fourth core, and every core you fuse instead of laser-cutting is one the overclocking forums will unlock for free instead of buying your flagship.",
+      "tags": [
+        "tycoon",
+        "sim",
+        "economics"
+      ],
+      "score": 73,
+      "source": "lobsters",
+      "created": "2026-12-13"
+    },
+    {
       "slug": "rings-a-bell",
       "title": "Rings a Bell",
       "hook": "Charades where you never have to name the answer: you silently type clues until a tiny language model, reading only your guesses, could say the title itself, and only the actor's phone shows how many bits each of you still has to go.",
