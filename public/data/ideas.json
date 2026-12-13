@@ -2,6 +2,118 @@
   "lastScan": "2026-12-13",
   "ideas": [
     {
+      "slug": "on-file",
+      "title": "On File",
+      "hook": "LAPD can remove a squatter from an empty house without the owner there only if the owner filed a trespass authorization in the past 12 months, and the owners neighbors complain about often live elsewhere and have never heard of the form; On File tracks the owner down, gets the department's form signed, files it at the right station, and renews it before it lapses.",
+      "tags": [
+        "housing",
+        "public-safety",
+        "vacant-property",
+        "civic"
+      ],
+      "score": 51,
+      "source": "news",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "years-that-count",
+      "title": "Years That Count",
+      "hook": "Most teachers need 16 to 20 years on one district's ladder to reach a college graduate's median wage, and a 14-year veteran who moves to the better-paying district next door can be paid as a ninth-year teacher because it only credits eight; Years That Count reads every nearby district's salary schedule and experience-credit rule and shows what a move would really pay on day one and over ten years.",
+      "tags": [
+        "education",
+        "teacher-pay",
+        "labor",
+        "salary-data"
+      ],
+      "score": 55,
+      "source": "news",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "match-the-offer",
+      "title": "Match the Offer",
+      "hook": "When a Massachusetts farm in the state's farmland tax program is sold for house lots, the town gets 120 days to match the buyer's offer, and the land trust can hear about it with weeks left; Match the Offer catches each notice on the select board's agenda the week it lands, runs the clock, and hands the land trust a funding plan while there's still time to use it.",
+      "tags": [
+        "agriculture",
+        "land-conservation",
+        "deadlines",
+        "civic-data"
+      ],
+      "score": 58,
+      "source": "news",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "torn-up",
+      "title": "Torn Up",
+      "hook": "When a city digs up a shopping street for a season, the shops along it watch sales sag for months and get, at best, a flat $2,500 grant behind an application; Torn Up has each shop connect its card reader once, measures its weekly loss against its own history and untouched shops across town, and sends the city a monthly payout list nobody had to apply for.",
+      "tags": [
+        "business",
+        "small-business",
+        "construction",
+        "civic-tech"
+      ],
+      "score": 62,
+      "source": "news",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "tem-diesel",
+      "title": "Tem Diesel",
+      "hook": "When Maputo's pumps run dry, minibus drivers burn their last liters chasing forwarded WhatsApp rumors from station to station; Tem Diesel turns drivers' own text and voice reports into a decaying, cross-checked list of which stations have diesel and how long the line is, posted to a WhatsApp Channel every 15 minutes.",
+      "tags": [
+        "logistics",
+        "fuel-shortage",
+        "whatsapp",
+        "mozambique"
+      ],
+      "score": 52,
+      "source": "news",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "bill-the-state",
+      "title": "Bill the State",
+      "hook": "A homicide victim's family has days to pay a funeral home $10,000, while the state fund that covers most of it pays months later and only if someone files; Bill the State lets the funeral director file every claim at the arrangement table and take payment straight from the fund, so a burial doesn't depend on a GoFundMe going viral.",
+      "tags": [
+        "civic",
+        "victim-services",
+        "funeral-homes",
+        "benefits"
+      ],
+      "score": 58,
+      "source": "news",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "rain-check",
+      "title": "Rain Check",
+      "hook": "Hundreds sleep in their cars for a free clinic that is full before the doors open, then drive home with nothing; Rain Check tells each car before dawn whether dental, vision or medical will reach its number, and gives everyone past the cutoff a first-in-line pass to the next clinic or a booked visit at a partner health center.",
+      "tags": [
+        "health",
+        "free-clinics",
+        "queueing",
+        "sms"
+      ],
+      "score": 61,
+      "source": "news",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "kept-the-change",
+      "title": "Kept the Change",
+      "hook": "A county that auctions a house over a few thousand dollars of back taxes owes the owner the rest, but in Michigan the owner forfeits it unless a notarized form reaches the treasurer by July 1, before the auction even happens; Kept the Change finds every foreclosed home likely to sell above its debt and gets that form notarized and certified-mailed weeks early.",
+      "tags": [
+        "housing",
+        "tax-foreclosure",
+        "legal-aid",
+        "deadlines"
+      ],
+      "score": 66,
+      "source": "news",
+      "created": "2026-12-13"
+    },
+    {
       "slug": "over-by-one",
       "title": "Over by One",
       "hook": "Everyone secretly owns one finalist on the show, and until the winner is read out the room can chop the pot instead, but the TV shows only how far over the pot your secret asks add up, the deal snaps shut the instant they fit, and the friend who won't budge may own someone already voted off.",
