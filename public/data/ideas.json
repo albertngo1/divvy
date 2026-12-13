@@ -2,6 +2,129 @@
   "lastScan": "2026-12-13",
   "ideas": [
     {
+      "slug": "over-by-one",
+      "title": "Over by One",
+      "hook": "Everyone secretly owns one finalist on the show, and until the winner is read out the room can chop the pot instead, but the TV shows only how far over the pot your secret asks add up, the deal snaps shut the instant they fit, and the friend who won't budge may own someone already voted off.",
+      "tags": [
+        "party",
+        "betting",
+        "bluffing",
+        "negotiation"
+      ],
+      "score": 70,
+      "source": "party",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "home-cooking",
+      "title": "Home Cooking",
+      "hook": "You're secretly the Mexican judge at the diving final on TV, but the panel throws out the highest and lowest score, so a lone thumb on the scale gets struck off the sheet and the only fix that works is a whispered vote-trade the whole room can audit.",
+      "tags": [
+        "party",
+        "social-deduction",
+        "betting",
+        "sports"
+      ],
+      "score": 74,
+      "source": "party",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "point-seven",
+      "title": "Point Seven",
+      "hook": "Whether a cavity-prone child should take fluoride drops depends on what is in their tap this month, and with an acid shortage pausing Ottawa and Hamilton after cutting Baltimore to 0.4, nobody tells the dentist; Point Seven tracks every fluoridation pause, cut and restart by water system and alerts the practices whose patients just changed dose.",
+      "tags": [
+        "health",
+        "dental",
+        "water",
+        "public-data"
+      ],
+      "score": 54,
+      "source": "news",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "same-mug",
+      "title": "Same Mug",
+      "hook": "A buyer can now have a photo editor crack the mug that arrived fine and claim a refund, and a two-person shop can't tell; Same Mug swaps 'upload a photo' for a link that only opens the live camera, asks for a fresh code written beside the damage and a slow six-second circle, then hands the seller an evidence card.",
+      "tags": [
+        "business",
+        "fraud",
+        "e-commerce",
+        "computer-vision"
+      ],
+      "score": 59,
+      "source": "news",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "low-end",
+      "title": "Low End",
+      "hook": "Noise ordinances measure in dBA, which throws away most of the rumble that neighbors of gas turbines and amphitheaters complain about, and often the venue takes the readings itself; Low End is a $150 window-sill sensor that logs sound down to 25 Hz all night, finds the same tone across a dozen houses, and prints an ordinance-ready report.",
+      "tags": [
+        "civic",
+        "noise",
+        "hardware",
+        "environmental-monitoring"
+      ],
+      "score": 63,
+      "source": "news",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "said-tuesday",
+      "title": "Said Tuesday",
+      "hook": "Outage maps promise restoration times that slide for days, and once the lights are back nobody outside the utility can prove how wrong they were; Said Tuesday snapshots outage maps every ten minutes, scores every promised time against when power actually returned, town by town, and says how far to trust the one on screen now.",
+      "tags": [
+        "energy",
+        "utilities",
+        "open-data",
+        "consumer-advocacy"
+      ],
+      "score": 66,
+      "source": "news",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "normal-for-you",
+      "title": "Normal for You",
+      "hook": "Your lab report compares you to everyone, so a creatinine climbing from 0.78 to 0.93 never gets flagged; Normal for You learns your own set point from past results and each test's published biological variation, and tells you which changes are real.",
+      "tags": [
+        "health",
+        "quantified-self",
+        "data-viz"
+      ],
+      "score": 65,
+      "source": "wild",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "hardship-post",
+      "title": "Hardship Post",
+      "hook": "The State Department has re-priced how hard and how dangerous life is in nearly 800 places every two weeks since 1997; Hardship Post replays all thirty years as one animated map, where a war, a coup or a smog season shows up as a raise.",
+      "tags": [
+        "data-viz",
+        "map",
+        "timeline"
+      ],
+      "score": 69,
+      "source": "hn",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "spare-amps",
+      "title": "Spare Amps",
+      "hook": "Before an electrician quotes a $3,000-to-$10,000 service upgrade for a heat pump or EV charger, Spare Amps reads the house's last 13 months of smart-meter data and prints an inspector-ready NEC 220.87 sheet showing the worst 15 minutes the panel has actually seen.",
+      "tags": [
+        "saas",
+        "b2b",
+        "electrification"
+      ],
+      "score": 72,
+      "source": "wild",
+      "created": "2026-12-13"
+    },
+    {
       "slug": "junk-drawer",
       "title": "Junk Drawer",
       "hook": "Every phone hides a different sentence with a blank, you get sixty seconds to grab a real object from anywhere in the house to fill it, and a tiny language model pays you its surprise in bits, but only if the room can still match your cheese grater to your secret sentence.",
