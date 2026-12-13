@@ -1,4 +1,131 @@
 {
-  "lastScan": "",
-  "ideas": []
+  "lastScan": "2026-12-13",
+  "ideas": [
+    {
+      "slug": "whose-bomb",
+      "title": "Whose Bomb",
+      "hook": "Bomberman where the TV never draws a lit bomb: each fuse glows only on its owner's phone and on the phone of whoever is standing right next to it, so you read rivals' footwork for the half-beat where they paused, and the chain that kills you starts at a bomb you never saw.",
+      "tags": [
+        "party",
+        "real-time",
+        "hidden-information",
+        "arena"
+      ],
+      "score": 68,
+      "source": "party",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "don-t-shoot",
+      "title": "Don't Shoot",
+      "hook": "An extraction shooter where your location and loot exist only on your phone, a buzz tells you another raider just walked into your zone but never who, and the living room is the only proximity chat, so begging 'don't shoot!' tells everyone you're carrying something worth shooting for.",
+      "tags": [
+        "party",
+        "bluffing",
+        "hidden-movement",
+        "real-time"
+      ],
+      "score": 75,
+      "source": "party",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "no-truck-day",
+      "title": "No Truck Day",
+      "hook": "When a hack knocks out the one wholesaler an independent grocer buys most of its shelves from (UNFI, June 2025), the store learns what's missing from its own empty yogurt case; No Truck Day keeps a ready backup order book mapping every top seller to a second distributor, direct vendor or cash-and-carry, then on outage morning ranks which shelves go dark first and splits the order across them.",
+      "tags": [
+        "food",
+        "grocery",
+        "supply-chain",
+        "cybersecurity"
+      ],
+      "score": 57,
+      "source": "news",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "delivery-slip",
+      "title": "Delivery Slip",
+      "hook": "A fire chief asking council for a $1M-plus engine has to guess when it will really arrive and what the town next door paid; Delivery Slip mines council minutes for every apparatus order (price, builder, dealer, promised date) and matches each to the day the truck actually entered service, exposing real lead times and overruns by builder before anyone signs.",
+      "tags": [
+        "civic",
+        "procurement",
+        "public-safety",
+        "open-data"
+      ],
+      "score": 59,
+      "source": "news",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "who-s-upstairs",
+      "title": "Who's Upstairs",
+      "hook": "When the power and elevator die in a subsidized senior building (72 hours at Baltimore's Pleasant View Gardens), nobody on site knows which upstairs resident runs on an oxygen concentrator or keeps insulin in a dead fridge; Who's Upstairs keeps a voluntary per-apartment needs list and, the minute the lights go out, robocalls every unit and hands staff and firefighters a floor-by-floor list of who needs help first.",
+      "tags": [
+        "housing",
+        "emergency-management",
+        "seniors",
+        "accessibility"
+      ],
+      "score": 64,
+      "source": "news",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "stop-work-clock",
+      "title": "Stop-Work Clock",
+      "hook": "Every funding cliff leaves small federal contractors guessing which contracts stop on day one, then missing the 30-day window to bill the government for the idle weeks; Stop-Work Clock maps each contract to its agency's funding status before the March 19 cliff, logs idle costs daily during a lapse, and drafts the equitable-adjustment claim before the window closes.",
+      "tags": [
+        "business",
+        "government-contracting",
+        "cash-flow",
+        "compliance"
+      ],
+      "score": 67,
+      "source": "news",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "wrong-in-almaty",
+      "title": "Wrong in Almaty",
+      "hook": "Your container quietly carries four copies of the world's time zone rules (the OS's, the JVM's, Node's ICU, and the pytz you pinned in 2021), and this CLI finds every one, fingerprints its version, and maps the cities they disagree about.",
+      "tags": [
+        "devtool",
+        "cli",
+        "docker",
+        "map"
+      ],
+      "score": 70,
+      "source": "hn",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "day-91",
+      "title": "Day 91",
+      "hook": "Dispensaries must keep 90 days of camera footage, but their recorders quietly start overwriting day 61 the week the parking-lot camera begins filming rain; this service reads every camera's oldest frame each night and warns you before the inspector does.",
+      "tags": [
+        "saas",
+        "b2b",
+        "observability",
+        "security"
+      ],
+      "score": 66,
+      "source": "hn",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "bug-compatible",
+      "title": "Bug Compatible",
+      "hook": "A single-player roguelike where you maintain an operating system for 25 years: every bug you fix breaks an app that secretly relied on it, so you patch the world with hard-coded 'if this is HYPERTRM.EXE' exceptions, until malware starts calling itself HYPERTRM.EXE.",
+      "tags": [
+        "game",
+        "roguelike",
+        "puzzle",
+        "sim"
+      ],
+      "score": 75,
+      "source": "lobsters",
+      "created": "2026-12-13"
+    }
+  ]
 }
