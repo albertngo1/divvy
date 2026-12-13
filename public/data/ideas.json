@@ -2,6 +2,76 @@
   "lastScan": "2026-12-13",
   "ideas": [
     {
+      "slug": "six-to-four",
+      "title": "Six to Four",
+      "hook": "Every phone is a bookmaker's chalkboard for the race on TV, and you can only read one by walking over and looking, so the money is in catching two friends whose prices disagree, or one who wandered off to shop as the race turned.",
+      "tags": [
+        "party",
+        "betting",
+        "physical",
+        "real-time"
+      ],
+      "score": 68,
+      "source": "party",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "rooting-interest",
+      "title": "Rooting Interest",
+      "hook": "Every phone in the room can read the bet you're holding on the show except yours, so you stop watching the TV and start watching your friends' faces for the flinch that says it's time to hit DOUBLE.",
+      "tags": [
+        "party",
+        "betting",
+        "bluffing",
+        "asymmetric-information"
+      ],
+      "score": 73,
+      "source": "party",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "ghost-booth",
+      "title": "Ghost Booth",
+      "hook": "Interpret a real European Parliament speech into your mic and race the ghost of the interpreter who did it live on Parliament's own channel: your ear-voice lag drawn over theirs, plus every number and name you dropped that they caught.",
+      "tags": [
+        "translation",
+        "language",
+        "audio",
+        "habits"
+      ],
+      "score": 72,
+      "source": "producthunt",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "equally-authentic",
+      "title": "Equally Authentic",
+      "hook": "A solo puzzle game where you write both language versions of a peace treaty so each parliament, reading only its own, believes it won ('may' in one tongue, 'must' in the other, as at Wuchale in 1889), until year twenty, when an arbiter lays the two texts side by side.",
+      "tags": [
+        "puzzle",
+        "translation",
+        "narrative",
+        "language"
+      ],
+      "score": 77,
+      "source": "hn",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "toolmark",
+      "title": "Toolmark",
+      "hook": "Hand it the access log from last night's flood and it names the public GitHub attack script that sent it, down to the commit range, by matching the user-agent list and cache-busting junk its author hard-coded years ago.",
+      "tags": [
+        "forensics",
+        "security",
+        "logs",
+        "self-hosted"
+      ],
+      "score": 67,
+      "source": "github",
+      "created": "2026-12-13"
+    },
+    {
       "slug": "whose-bomb",
       "title": "Whose Bomb",
       "hook": "Bomberman where the TV never draws a lit bomb: each fuse glows only on its owner's phone and on the phone of whoever is standing right next to it, so you read rivals' footwork for the half-beat where they paused, and the chain that kills you starts at a bomb you never saw.",
