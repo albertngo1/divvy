@@ -56,8 +56,8 @@ export const MODEL = process.env.DIVVY_MODEL || "claude-opus-5-5";
 // Pinned too: without --effort the CLI picks its own default (it was "medium" in Dec 2026).
 export const EFFORT = process.env.DIVVY_EFFORT || "max";
 
-// Max effort thinks for many minutes per call; 5 minutes used to be the whole budget.
-const TIMEOUT_MS = Number(process.env.DIVVY_TIMEOUT_MS || 1000 * 60 * 45);
+// Max effort takes 20-45 minutes per call, and two news batches ran past a 45-minute limit.
+const TIMEOUT_MS = Number(process.env.DIVVY_TIMEOUT_MS || 1000 * 60 * 90);
 
 // One-shot `claude -p`. stdin is ignored so claude doesn't block waiting on it.
 export function callClaude(prompt, { timeoutMs = TIMEOUT_MS } = {}) {
@@ -72,7 +72,8 @@ export function callClaude(prompt, { timeoutMs = TIMEOUT_MS } = {}) {
     child.stdout.on("data", (c) => { out += c; });
     child.on("error", reject);
     child.on("close", (code, signal) => {
-      if (signal) reject(new Error(`claude killed by ${signal} (timeout is ${timeoutMs} ms)`));
+      // The real CLI catches SIGTERM and exits 143, so there is no signal to see.
+      if (signal || code === 143) reject(new Error(`claude was stopped, probably by the ${timeoutMs} ms timeout`));
       else if (code !== 0) reject(new Error(`claude exited ${code}`));
       else resolve(out);
     });

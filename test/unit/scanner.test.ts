@@ -56,9 +56,13 @@ test("a second bad reply and a failing claude both reject, without looping", () 
   assert.equal(down.read("calls"), "x\n");
 });
 
-test("a claude that runs past the timeout is reported as killed", () => {
-  const r = withClaude(`exec sleep 30`, `await lib.callClaude("hi").catch((e) => console.log(e.message))`, { DIVVY_TIMEOUT_MS: "200" });
-  assert.match(r.stdout, /killed by SIGTERM/);
+test("a claude that runs past the timeout is reported as timed out", () => {
+  const js = `await lib.callClaude("hi").catch((e) => console.log(e.message))`;
+  const killed = withClaude(`exec sleep 30`, js, { DIVVY_TIMEOUT_MS: "500" });
+  assert.match(killed.stdout, /500 ms timeout/);
+  // the real CLI traps SIGTERM and exits 143 (this hid two dropped news batches)
+  const trapped = withClaude(`exit 143`, js);
+  assert.match(trapped.stdout, /timeout/);
 });
 
 // run.sh in a throwaway repo with a local bare remote; `node` is faked so no generator runs.

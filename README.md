@@ -75,7 +75,7 @@ The binding (`ROOM` → `divvy-realtime` / `PresenceRoom`) is in the root `wrang
 
 Details:
 
-- Generators call `claude -p --model claude-opus-5-5 --effort max`. Both are pinned in `scanner/lib.mjs`; override them with `DIVVY_MODEL` and `DIVVY_EFFORT`. Each call may take up to 45 minutes (`DIVVY_TIMEOUT_MS`).
+- Generators call `claude -p --model claude-opus-5-5 --effort max`. Both are pinned in `scanner/lib.mjs`; override them with `DIVVY_MODEL` and `DIVVY_EFFORT`. Each call may take up to 90 minutes (`DIVVY_TIMEOUT_MS`).
 - `DIVVY_NO_PUSH=1` makes `run.sh` commit without pushing. A push publishes the site, so use it to review a batch first.
 - A reply that isn't valid JSON is asked for once more before the batch is dropped.
 - Scores follow a strict rubric that asks the model to spread them out. Tags come from a fixed vocabulary matched to the galaxy domains.
