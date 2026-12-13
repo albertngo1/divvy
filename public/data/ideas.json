@@ -2,6 +2,76 @@
   "lastScan": "2026-12-13",
   "ideas": [
     {
+      "slug": "rings-a-bell",
+      "title": "Rings a Bell",
+      "hook": "Charades where you never have to name the answer: you silently type clues until a tiny language model, reading only your guesses, could say the title itself, and only the actor's phone shows how many bits each of you still has to go.",
+      "tags": [
+        "party",
+        "charades",
+        "asymmetric-info",
+        "wordgame"
+      ],
+      "score": 67,
+      "source": "party",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "get-your-story-straight",
+      "title": "Get Your Story Straight",
+      "hook": "Two suspects co-write an alibi on their phones, the notebook self-destructs, and the detective's questions get answered in separate cells, where both saying 'pizza' proves nothing and both saying 'the Ukrainian food truck' is airtight, because a tiny language model weighs every agreement by how unlikely it was.",
+      "tags": [
+        "party",
+        "social-deduction",
+        "asymmetric-info",
+        "wordgame"
+      ],
+      "score": 72,
+      "source": "party",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "exhale",
+      "title": "Exhale",
+      "hook": "Twice a day, hundreds of weather stations release their balloons within the same hour, and this screensaver draws the planet breathing them out: each thread bent east by the jet stream until it bursts near 30 km, with a dark ring wherever a station that always launched has gone quiet.",
+      "tags": [
+        "screensaver",
+        "data-viz",
+        "map",
+        "nature"
+      ],
+      "score": 64,
+      "source": "wild",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "same-factory",
+      "title": "Same Factory",
+      "hook": "It reads every photo in the small-cap IPO prospectuses on EDGAR and surfaces the 'our production facility' that two unrelated issuers both claim, the factory floor whose workers were cloned with a rubber stamp, and the underwriters whose deals keep sharing one warehouse.",
+      "tags": [
+        "finance",
+        "markets",
+        "forensics",
+        "computer-vision"
+      ],
+      "score": 66,
+      "source": "hn",
+      "created": "2026-12-13"
+    },
+    {
+      "slug": "strong-liar",
+      "title": "Strong Liar",
+      "hook": "Forge composite numbers that real primality tests certify as prime by meshing gears whose teeth are hidden multiplicative orders, working up from 341 to the kind of rigged 1024-bit number that fooled GMP every time in 2018, until the last two doors are an unclaimed $620 prize and the extended Riemann hypothesis.",
+      "tags": [
+        "puzzle",
+        "math",
+        "security",
+        "browser-game"
+      ],
+      "score": 72,
+      "source": "hn",
+      "created": "2026-12-13"
+    },
+    {
       "slug": "six-to-four",
       "title": "Six to Four",
       "hook": "Every phone is a bookmaker's chalkboard for the race on TV, and you can only read one by walking over and looking, so the money is in catching two friends whose prices disagree, or one who wandered off to shop as the race turned.",
