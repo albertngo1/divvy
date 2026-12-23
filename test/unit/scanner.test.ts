@@ -56,6 +56,11 @@ test("a second bad reply and a failing claude both reject, without looping", () 
   assert.equal(down.read("calls"), "x\n");
 });
 
+test("a character cut in half between two pieces of the reply survives", () => {
+  const r = withClaude(`printf '["caf\\303'; sleep 0.3; printf '\\251"]'`, `console.log(await lib.askForIdeas("hi"))`);
+  assert.match(r.stdout, /café/, r.stdout + r.stderr);
+});
+
 test("a claude that runs past the timeout is reported as timed out", () => {
   const js = `await lib.callClaude("hi").catch((e) => console.log(e.message))`;
   const killed = withClaude(`exec sleep 30`, js, { DIVVY_TIMEOUT_MS: "500" });
@@ -66,7 +71,7 @@ test("a claude that runs past the timeout is reported as timed out", () => {
 });
 
 // run.sh in a throwaway repo with a local bare remote; `node` is faked so no generator runs.
-function runSh(env: Record<string, string>) {
+function runSh(env: Record<string, string>, staged = "") {
   const dir = tmp(), home = path.join(dir, "home"), repo = path.join(dir, "repo"), remote = path.join(dir, "remote.git");
   fs.mkdirSync(path.join(home, ".config/claude"), { recursive: true });
   fs.writeFileSync(path.join(home, ".config/claude/claude-token.txt"), "fake\n");
@@ -85,8 +90,10 @@ function runSh(env: Record<string, string>) {
   spawnSync("git", ["init", "-q", "--bare", remote], { env: e });
   git("init", "-q"); git("add", "."); git("commit", "-qm", "start");
   git("remote", "add", "origin", remote); git("push", "-qu", "origin", "HEAD");
+  if (staged) { fs.writeFileSync(path.join(repo, staged), "half done\n"); git("add", staged); }
   const r = spawnSync("bash", ["scanner/run.sh"], { cwd: repo, encoding: "utf8", env: { ...e, ...env } });
   assert.equal(r.status, 0, r.stderr);
+  if (staged) return git("show", "--name-only", "--format=", "HEAD");
   return git("rev-list", "--count", "@{u}..HEAD") + " " + git("rev-list", "--count", "HEAD");
 }
 
@@ -96,4 +103,8 @@ test("run.sh with DIVVY_NO_PUSH=1 commits but leaves the remote alone", () => {
 
 test("run.sh still pushes by default", () => {
   assert.equal(runSh({}), "0 2");
+});
+
+test("run.sh never publishes other work that happens to be staged", () => {
+  assert.equal(runSh({}, "draft.txt"), "public/data/ideas.json");
 });

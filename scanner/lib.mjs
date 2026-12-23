@@ -69,6 +69,7 @@ export function callClaude(prompt, { timeoutMs = TIMEOUT_MS } = {}) {
       timeout: timeoutMs,
     });
     let out = "";
+    child.stdout.setEncoding("utf8"); // a reply arrives in pieces, and a cut can fall inside a character
     child.stdout.on("data", (c) => { out += c; });
     child.on("error", reject);
     child.on("close", (code, signal) => {
