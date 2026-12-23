@@ -43,6 +43,11 @@ export function connectPresence(handlers: Handlers): PresenceHandle {
   let ws: WebSocket | null = null;
   let closed = false;
   let backoff = 1000;
+  // Who is in the room. Only a "cursor" message says where someone is, so nobody is drawn before their
+  // first one: a phone never sends any, and would show as a cursor stuck in the corner of the sky.
+  const known = new Map<string, { name: string; color: string }>();
+  const drawn = new Set<string>();
+  const drop = (id: string) => { if (drawn.delete(id)) handlers.onLeave(id); };
 
   const url = () => {
     const proto = location.protocol === "https:" ? "wss" : "ws";
@@ -59,10 +64,17 @@ export function connectPresence(handlers: Handlers): PresenceHandle {
     sock.onmessage = (ev) => {
       let m: { t?: string; peers?: Peer[]; peer?: Peer; id?: string; x?: number; y?: number; slug?: string; count?: number };
       try { m = JSON.parse(ev.data); } catch { return; }
-      if (m.t === "welcome") (m.peers || []).forEach((p) => handlers.onPeer(p));
-      else if (m.t === "join" && m.peer) handlers.onPeer(m.peer);
-      else if (m.t === "cursor" && m.id) handlers.onPeer({ id: m.id, name: "", color: "", x: m.x || 0, y: m.y || 0 });
-      else if (m.t === "bye" && m.id) handlers.onLeave(m.id);
+      if (m.t === "welcome") {
+        const peers = m.peers || [];
+        peers.forEach((p) => known.set(p.id, p));
+        const here = new Set(peers.map((p) => p.id));
+        [...drawn].forEach((id) => { if (!here.has(id)) drop(id); }); // left while we were disconnected
+      } else if (m.t === "join" && m.peer) known.set(m.peer.id, m.peer);
+      else if (m.t === "cursor" && m.id && m.id !== self.id) { // our own id: this browser's other tab
+        const who = known.get(m.id);
+        drawn.add(m.id);
+        handlers.onPeer({ id: m.id, name: who?.name || "", color: who?.color || "", x: m.x || 0, y: m.y || 0 });
+      } else if (m.t === "bye" && m.id) drop(m.id); // keeps the name: they may have a second tab open
       else if (m.t === "vote" && m.slug) handlers.onVote(m.slug, m.count || 0);
     };
     sock.onclose = () => {
