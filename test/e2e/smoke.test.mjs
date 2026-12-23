@@ -34,7 +34,7 @@ after(async () => {
   await new Promise((r) => server?.httpServer.close(r));
 });
 
-async function open(url = base, { viewport = { width: 1440, height: 900 }, mobile = false, skipToday = true } = {}) {
+async function open(url = base, { viewport = { width: 1440, height: 900 }, mobile = false, skipToday = true, api } = {}) {
   const ctx = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: 1 });
   const origin = new URL(base).origin;
   await ctx.route("**/*", (route) => {
@@ -42,6 +42,7 @@ async function open(url = base, { viewport = { width: 1440, height: 900 }, mobil
     if (!req.url().startsWith(origin) || req.method() !== "GET") return route.abort();
     return route.continue();
   });
+  if (api) await ctx.route("**/api/**", api);
   await ctx.routeWebSocket(/.*/, (ws) => ws.close());
   if (skipToday) {
     await ctx.addInitScript(() => {
@@ -133,6 +134,29 @@ test("a search with no matches says so and offers a way out", async () => {
   await page.click("#filterbar .clear");
   assert.equal(await page.inputValue("#search"), "");
   assert.equal(await page.locator("#filterbar").count(), 0);
+  await ctx.close();
+});
+
+test("a vote that isn't saved is taken back, and a failed poll keeps the counts", async () => {
+  const { slug } = IDEAS[0];
+  let down = false, polls = 0;
+  const { ctx, page } = await open(`${base}?idea=${slug}`, { api: (route) => {
+    const what = new URL(route.request().url()).pathname;
+    if (what.endsWith("/votes") && down) polls++;
+    if (down || !what.endsWith("/votes")) return route.fulfill({ status: 500, body: "db error" });
+    return route.fulfill({ json: { counts: { [slug]: 3 }, mine: {}, views: {} } });
+  } });
+  const count = () => page.textContent(".votebox-count");
+  await page.waitForFunction(() => document.querySelector(".votebox-count")?.textContent === "3");
+  down = true;
+  const saved = page.waitForResponse((r) => r.url().endsWith("/api/vote"));
+  await page.click(".votebtn.up");
+  await saved;
+  await page.waitForFunction(() => document.querySelector(".votebtn.up").getAttribute("aria-pressed") === "false", null, { timeout: 2000 });
+  assert.equal(await count(), "3");
+  while (!polls) await page.waitForTimeout(250);   // the page asks every 5 s
+  await page.waitForTimeout(300);
+  assert.equal(await count(), "3");
   await ctx.close();
 });
 

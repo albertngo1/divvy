@@ -161,18 +161,19 @@ export default function App() {
   // so everyone sees each other's upvotes within seconds — bubbles recolor/resize live.
   useEffect(() => {
     let alive = true;
-    const pull = (initial = false) =>
+    let mineKnown = false; // this browser's own votes are read once, from the first answer
+    const pull = () =>
       fetch("./api/votes", { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : { counts: {}, mine: {} }))
+        .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
-          if (!alive) return;
+          if (!alive || !data) return; // no answer: keep the counts on screen, don't zero them
           const next: Record<string, number> = data.counts || {};
           setVotes((prev) => (sameCounts(prev, next) ? prev : next)); // keep ref stable if unchanged
           setViews((prev) => (sameCounts(prev, data.views || {}) ? prev : (data.views || {})));
-          if (initial) setVoted(data.mine || {});
+          if (!mineKnown) { mineKnown = true; setVoted(data.mine || {}); }
         })
         .catch(() => {});
-    pull(true);
+    pull();
     const id = window.setInterval(() => { if (document.visibilityState === "visible") pull(); }, 5000);
     const onVis = () => { if (document.visibilityState === "visible") pull(); };
     document.addEventListener("visibilitychange", onVis);
@@ -184,27 +185,28 @@ export default function App() {
     const cur = votedRef.current[slug] || 0;
     const nextVal = cur === dir ? 0 : dir;
     const delta = nextVal - cur;
-    setVoted((prev) => {
+    const setMine = (val: number) => setVoted((prev) => {
       const n = { ...prev };
-      if (nextVal === 0) delete n[slug]; else n[slug] = nextVal;
+      if (val === 0) delete n[slug]; else n[slug] = val;
       return n;
     });
+    setMine(nextVal);
     const optimistic = (votesRef.current[slug] || 0) + delta;
     setVotes((v) => ({ ...v, [slug]: optimistic })); // optimistic
     presenceRef.current?.sendVote(slug, optimistic); // let peers see it immediately
     fetch("./api/vote", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug, dir }) })
       .then((r) => (r.ok ? r.json() : null))
       .then((res) => {
-        if (!res || typeof res.count !== "number") return;
+        if (!res || typeof res.count !== "number") throw new Error("vote not saved");
         setVotes((v) => ({ ...v, [slug]: res.count }));
         presenceRef.current?.sendVote(slug, res.count); // reconcile peers to the server count
-        setVoted((prev) => {
-          const n = { ...prev };
-          if (res.val === 0) delete n[slug]; else n[slug] = res.val;
-          return n;
-        });
+        setMine(res.val);
       })
-      .catch(() => { /* keep optimistic value */ });
+      .catch(() => { // not saved: take it back, so the button never claims a vote that isn't counted
+        setMine(cur);
+        setVotes((v) => ({ ...v, [slug]: (v[slug] || 0) - delta }));
+        presenceRef.current?.sendVote(slug, optimistic - delta);
+      });
   }, []);
 
   // filter predicate: a bubble is dimmed if it fails the active tags OR the search

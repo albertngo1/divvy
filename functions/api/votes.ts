@@ -40,6 +40,6 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
     for (const r of vrows.results ?? []) views[r.slug] = r.count;
     return Response.json({ counts, mine, views }, { headers });
   } catch {
-    return Response.json({ counts: {}, mine: {}, views: {} }, { headers });
+    return new Response("db error", { status: 500, headers }); // not "no votes": the page would show zeros
   }
 };
