@@ -66,9 +66,11 @@ export function pickDaily(
   // FRESH: from the newest scan date (fall back to the two most-recent dates if that's thin),
   // unseen first, seeded-shuffled so it rotates within the batch.
   const dates = [...new Set(ideas.map((d) => d.created))].sort().reverse();
-  const freshDates = new Set([lastScan, ...dates].filter(Boolean).slice(0, 2));
-  const freshAll = ideas.filter((d) => freshDates.has(d.created));
-  const freshPool = shuffled(freshAll.filter(unseen), rnd).concat(shuffled(freshAll.filter((d) => !unseen(d)), rnd));
+  const newestDate = ideas.some((d) => d.created === lastScan) ? lastScan : dates[0];
+  const newest = ideas.filter((d) => d.created === newestDate);
+  const before = newest.length >= 2 ? [] : ideas.filter((d) => d.created === dates.find((x) => x !== newestDate));
+  const freshPool = [true, false].flatMap((isNew) =>
+    [newest, before].flatMap((batch) => shuffled(batch.filter((d) => unseen(d) === isNew), rnd)));
   freshPool.slice(0, 2).forEach((d) => take(d, "fresh"));
 
   // HOT: top slice by heuristic score, then seeded-pick from it so strong-but-varied ideas

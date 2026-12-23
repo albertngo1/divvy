@@ -26,6 +26,12 @@ test("fresh picks come from the newest scan", () => {
   for (const p of picks.filter((x) => x.kind === "fresh")) assert.equal(p.idea.created, "2026-10-15");
 });
 
+test("a scan that added one idea shares the fresh spots with the scan before it", () => {
+  const thin = [...ideas, { ...ideas[0], slug: "new", created: "2026-10-16" }];
+  const fresh = pickDaily(thin, {}, new Set(), "2026-10-16", "2026-12-06").filter((p) => p.kind === "fresh");
+  assert.deepEqual(fresh.map((p) => p.idea.created), ["2026-10-16", "2026-10-15"]);
+});
+
 test("prefers ideas this browser hasn't opened", () => {
   const seen = new Set(["i36", "i37"]);
   const picks = pickDaily(ideas, {}, seen, "2026-10-15", "2026-12-06");
